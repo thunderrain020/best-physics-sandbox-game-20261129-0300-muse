@@ -28,6 +28,24 @@ export const PAYLOADS = {
 export const PART_ORDER = ['timber', 'steel', 'cable', 'piston', 'spring', 'wheel', 'charge', 'truss', 'bolt', 'counterweight', 'bearing', 'shield', 'bumper', 'clamp'];
 export const PAYLOAD_ORDER = ['boulder', 'cart', 'ball', 'barrel', 'crate', 'rig'];
 
+// Digit hotkeys for the primary build parts (toolbar badges + keyboard 1-9, 0).
+export const PART_HOTKEYS = {
+  '1': 'timber', '2': 'steel', '3': 'cable', '4': 'piston', '5': 'spring',
+  '6': 'wheel', '7': 'charge', '8': 'truss', '9': 'bolt', '0': 'counterweight',
+};
+export const PART_KEY_FOR = {};
+for (const [k, id] of Object.entries(PART_HOTKEYS)) PART_KEY_FOR[id] = k;
+
+// Short toolbar labels (the full names live in the codex/help).
+export const PART_SHORT = {
+  timber: 'Timber', steel: 'Steel', cable: 'Cable', piston: 'Piston', spring: 'Spring',
+  wheel: 'Wheel', charge: 'Charge', truss: 'Truss', bolt: 'Bolt', counterweight: 'Cwt',
+  bearing: 'Bearing', shield: 'Shield', bumper: 'Bumper', clamp: 'Mag-Clamp',
+};
+export const PAYLOAD_SHORT = {
+  boulder: 'Boulder', cart: 'Cart', ball: 'Ball', barrel: 'Barrel', crate: 'Crate', rig: 'Rig',
+};
+
 export function partDef(id) { return PARTS[id] || PARTS.timber; }
 export function payloadDef(id) { return PAYLOADS[id] || PAYLOADS.boulder; }
 export function unlockedParts(stageIndex) {

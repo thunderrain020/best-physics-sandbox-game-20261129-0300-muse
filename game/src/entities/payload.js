@@ -21,6 +21,9 @@ export function createPayload(kind, x, y, opts) {
     exploded: false,
     delivered: false,
     label: o.label || def.name,
+    impact: 0,
+    // Launch origin + lowest point, for flight telemetry (24 px = 1 m).
+    x0: x, y0: y, minY: y,
   };
 }
 
@@ -35,6 +38,7 @@ export function integratePayload(p, dt, gravity, damping) {
   p.x = nx; p.y = ny;
   p.vx = vx / dt; p.vy = vy / dt;
   p.angle += p.spin * dt;
+  if (p.y < p.minY) p.minY = p.y;
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) { p.x = p.px; p.y = p.py; }
 }
 

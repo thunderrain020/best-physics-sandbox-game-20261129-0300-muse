@@ -6,6 +6,18 @@ import { solveMember, applyStress } from '../entities/member.js';
 import { solvePiston } from '../entities/piston.js';
 import { stepWheel } from '../entities/wheel.js';
 import { collideWorld } from './collision.js';
+import { spawnCallout } from '../render/fx.js';
+import { partDef } from '../data/parts.js';
+
+// Readable break feedback: CRACK! / SNAP! + the load in kN at the break point.
+function breakCallout(world, m, part) {
+  const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
+  if (!a || !b || !world.fx) return;
+  const bf = part === 'piston' ? 3200 : partDef(part).breakForce;
+  const kn = (m.stress * bf / 1000).toFixed(1);
+  const word = m.stress > 1.4 ? 'SNAP!' : 'CRACK!';
+  spawnCallout(world.fx, (a.x + b.x) / 2, (a.y + b.y) / 2 - 10, `${word} ${kn} kN`, '#e63946');
+}
 
 export const GRAVITY = 420;
 export const DAMPING = 0.9992;
@@ -49,13 +61,20 @@ export function stepWorld(world, dt, input, effects) {
     collideWorld(world, sub, effects);
   }
   world.time += dt;
-  // Break check after the full step.
-  let broke = 0;
+  // Break check after the full step (max 2 callouts per step so a collapse
+  // does not flood the screen with overlapping labels).
+  let broke = 0, called = 0;
   for (const m of world.members) {
-    if (!m.broken && m.stress > 1.0) { m.broken = true; broke++; }
+    if (!m.broken && m.stress > 1.0) {
+      m.broken = true; broke++;
+      if (called < 2) { breakCallout(world, m, m.part); called++; }
+    }
   }
   for (const p of world.pistons) {
-    if (!p.broken && p.stress > 1.0) { p.broken = true; broke++; }
+    if (!p.broken && p.stress > 1.0) {
+      p.broken = true; broke++;
+      if (called < 2) { breakCallout(world, p, 'piston'); called++; }
+    }
   }
   if (broke > 0) world.brokenCount += broke;
   return broke;

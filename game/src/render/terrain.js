@@ -22,9 +22,21 @@ export function drawTerrain(ctx, world, view) {
   ctx.closePath();
   const g = ctx.createLinearGradient(0, ch * 0.5, 0, ch);
   g.addColorStop(0, zone.rock);
-  g.addColorStop(1, '#2a2118');
+  g.addColorStop(1, '#4a3a28');
   ctx.fillStyle = g;
   ctx.fill();
+
+  // Sunlit top bevel: a warm lit band along the ground surface.
+  ctx.strokeStyle = 'rgba(240, 190, 110, 0.55)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let x = x0; x <= x1; x += step) {
+    const gy = groundHeight(world.biome, x);
+    const sy = (gy - cam.y) * cam.zoom + ch / 2;
+    const sx = (x - cam.x) * cam.zoom + cw / 2;
+    if (x === x0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
 
   // Sedimentary strata lines.
   ctx.strokeStyle = 'rgba(232, 226, 212, 0.14)';

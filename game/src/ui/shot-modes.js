@@ -1,4 +1,4 @@
-// Deterministic screenshot modes (?shot=cover|title|draft|victory).
+// Deterministic screenshot modes (?shot=cover|catapult|quake|demo|title|draft|victory).
 import { setMode, addScore, setHeat } from '../core/state.js';
 import { createDraft } from '../systems/draft.js';
 import { showDraft } from './draft-modal.js';
@@ -6,57 +6,10 @@ import { showVictory } from './victory-modal.js';
 import { hideModal } from './title-screen.js';
 import { stepWorld } from '../systems/physics.js';
 import { evaluateGoals } from '../systems/goals.js';
-import { spawnCallout, spawnDust, spawnSparks, spawnSplinters, spawnRing } from '../render/fx.js';
-
-// Break the whole centre panel (all members whose midpoint is near the
-// impact point), sag the deck into the gap, and heat-stress the
-// neighbours so the collapse reads at a glance. Returns the snap point.
-function stageCollapse(world, x, y) {
-  let px = x, py = y;
-  // Find the member nearest the impact to anchor the snap point.
-  let best = null, bestD = 1e9;
-  for (const m of world.members) {
-    if (m.broken) continue;
-    const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
-    if (!a || !b) continue;
-    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-    const d = Math.hypot(cx - x, cy - y);
-    if (d < bestD) { bestD = d; best = m; }
-  }
-  if (best) {
-    const a = world.nodes.get(best.a), b = world.nodes.get(best.b);
-    px = (a.x + b.x) / 2; py = (a.y + b.y) / 2;
-  }
-  // Break every member in the centre panel (midpoint within 45px of the snap).
-  for (const m of world.members) {
-    if (m.broken) continue;
-    const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
-    if (!a || !b) continue;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    if (Math.hypot(mx - px, my - py) < 45) {
-      m.broken = true;
-      world.brokenCount += 1;
-    }
-  }
-  // Sag the deck into the gap so the collapse is unmistakable (skip anchors).
-  for (const n of world.nodes.values()) {
-    if (n.pinned || n.broken) continue;
-    const d = Math.hypot(n.x - px, n.y - py);
-    if (d < 90) {
-      const sag = 30 * (1 - d / 90);
-      n.y += sag; n.py += sag;
-    }
-  }
-  // Neighbours glow crimson under the load.
-  for (const m of world.members) {
-    if (m.broken) continue;
-    const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
-    if (!a || !b) continue;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    if (Math.hypot(mx - px, my - py) < 150) m.stress = Math.max(m.stress || 0, 0.88);
-  }
-  return { x: px, y: py };
-}
+import { maxStress } from '../systems/stress.js';
+import { spawnCallout } from '../render/fx.js';
+import { stageCollapse, peakKn, breakCallouts, stageFx } from './shot-stage.js';
+import { shotCatapult, shotQuake, shotDemo } from './shot-live.js';
 
 export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
   const params = new URLSearchParams(location.search);
@@ -81,17 +34,23 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
     for (let i = 0; i < 150; i++) stepWorld(game.world, 1 / 60, game.input, { onImpact: () => {} });
     // Force the mid-collapse visual at the impact point (deterministic).
     const snap = stageCollapse(game.world, 200, 530);
-    spawnDust(game.world.fx, snap.x, snap.y, 18);
-    spawnSplinters(game.world.fx, snap.x, snap.y, 14);
-    spawnSparks(game.world.fx, snap.x, snap.y, 16, '#ffd23e');
-    spawnRing(game.world.fx, snap.x, snap.y, '#e63946');
+    stageFx(game.world, snap.x, snap.y);
+    breakCallouts(game.world, snap.x, snap.y);
+    spawnCallout(game.world.fx, 200, 400, 'M6 TREMOR! TRUSS SNAP! +$350', '#e63946');
+    // Slow-mo + fix hint + peak stress so the force feedback reads.
+    state.slowMo = true;
+    const pk = peakKn(game.world);
+    state.fixHint = pk ? `FIX: ADD A TRUSS BRACE — ${pk.kn.toFixed(1)} kN` : 'FIX: ADD A TRUSS BRACE';
+    game.world.peakStress = maxStress(game.world.members, game.world.pistons);
     // Goals from the staged counters: delivered + budget, one member snapped.
     evaluateGoals(0, game.world, game.world.goals);
-    spawnCallout(game.world.fx, 200, 400, 'M6 TREMOR! TRUSS SNAP! +$350', '#e63946');
     state.paused = true;
     refreshUi();
     return 'cover';
   }
+  if (shot === 'catapult') return shotCatapult(game, state, refreshUi);
+  if (shot === 'quake') return shotQuake(game, state, refreshUi);
+  if (shot === 'demo') return shotDemo(game, state, refreshUi);
   if (shot === 'title') {
     showTitleScreen();
     return 'title';

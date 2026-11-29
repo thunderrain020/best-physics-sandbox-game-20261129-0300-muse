@@ -8,6 +8,26 @@ import { screenToWorld } from '../core/camera.js';
 import { play } from '../core/audio.js';
 import { unlockAudio } from '../core/audio.js';
 
+// Nearest member/piston to a world point (point-to-segment distance), for the
+// hover load tooltip. Returns { member, dist } or null.
+function nearestMember(world, x, y) {
+  let best = null, bestD = 16;
+  const check = (m, a, b) => {
+    if (!a || !b || m.broken) return;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    if (!len2) return;
+    let t = ((x - a.x) * dx + (y - a.y) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const px = a.x + t * dx, py = a.y + t * dy;
+    const d = Math.hypot(x - px, y - py);
+    if (d < bestD) { bestD = d; best = m; }
+  };
+  for (const m of world.members) check(m, world.nodes.get(m.a), world.nodes.get(m.b));
+  for (const p of world.pistons || []) check(p, world.nodes.get(p.a), world.nodes.get(p.b));
+  return best ? { member: best, dist: bestD } : null;
+}
+
 export function wireBuildInteraction(game, canvas, els, refreshUi, showToast) {
   const { state, input } = game;
   let dragStart = null;
@@ -66,11 +86,15 @@ export function wireBuildInteraction(game, canvas, els, refreshUi, showToast) {
     game.world.aim = { active: true, x0: s.x, y0: s.y, x1: s.x, y1: s.y };
   });
   canvas.addEventListener('mousemove', (e) => {
-    if (!dragStart) return;
     const r = canvas.getBoundingClientRect();
     const sx = (e.clientX - r.left) * (canvas.width / r.width);
     const sy = (e.clientY - r.top) * (canvas.height / r.height);
     const w = screenToWorld(game.world.cam, sx, sy, canvas.width, canvas.height);
+    // Hover load tooltip: nearest member under the cursor.
+    const hit = nearestMember(game.world, w.x, w.y);
+    game.world.hoverMember = hit ? hit.member : null;
+    game.world.hoverXY = hit ? { x: w.x, y: w.y } : null;
+    if (!dragStart) return;
     const s = snapToGrid(w.x, w.y, 20);
     game.world.aim = { active: true, x0: dragStart.x, y0: dragStart.y, x1: s.x, y1: s.y };
   });

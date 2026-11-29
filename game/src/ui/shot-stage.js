@@ -1,0 +1,80 @@
+// Shared staging helpers for the deterministic screenshot modes.
+import { spawnCallout, spawnDust, spawnSparks, spawnSplinters, spawnRing } from '../render/fx.js';
+import { partDef } from '../data/parts.js';
+
+// Break the whole centre panel (all members whose midpoint is near the
+// impact point), sag the deck into the gap, and heat-stress the
+// neighbours so the collapse reads at a glance. Returns the snap point.
+export function stageCollapse(world, x, y) {
+  let px = x, py = y;
+  let best = null, bestD = 1e9;
+  for (const m of world.members) {
+    if (m.broken) continue;
+    const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
+    if (!a || !b) continue;
+    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    const d = Math.hypot(cx - x, cy - y);
+    if (d < bestD) { bestD = d; best = m; }
+  }
+  if (best) {
+    const a = world.nodes.get(best.a), b = world.nodes.get(best.b);
+    px = (a.x + b.x) / 2; py = (a.y + b.y) / 2;
+  }
+  for (const m of world.members) {
+    if (m.broken) continue;
+    const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
+    if (!a || !b) continue;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (Math.hypot(mx - px, my - py) < 45) {
+      m.broken = true;
+      world.brokenCount += 1;
+    }
+  }
+  for (const n of world.nodes.values()) {
+    if (n.pinned || n.broken) continue;
+    const d = Math.hypot(n.x - px, n.y - py);
+    if (d < 90) {
+      const sag = 30 * (1 - d / 90);
+      n.y += sag; n.py += sag;
+    }
+  }
+  for (const m of world.members) {
+    if (m.broken) continue;
+    const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
+    if (!a || !b) continue;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (Math.hypot(mx - px, my - py) < 150) m.stress = Math.max(m.stress || 0, 0.88);
+  }
+  return { x: px, y: py };
+}
+
+// The most-stressed surviving member/piston + its load in kN.
+export function peakKn(world) {
+  let best = null, bestS = 0;
+  for (const m of world.members) {
+    if (!m.broken && (m.stress || 0) > bestS) { bestS = m.stress; best = { part: m.part, stress: m.stress }; }
+  }
+  for (const p of world.pistons || []) {
+    if (!p.broken && (p.stress || 0) > bestS) { bestS = p.stress; best = { part: 'piston', stress: p.stress }; }
+  }
+  if (!best) return null;
+  const bf = best.part === 'piston' ? 3200 : partDef(best.part).breakForce;
+  return { stress: bestS, kn: bestS * bf / 1000, part: best.part };
+}
+
+// One CRACK! / SNAP! callout at the break point, labelled with the load in kN.
+// A single callout, offset right so it never overlaps the beacon / big label.
+export function breakCallouts(world, x, y) {
+  const pk = peakKn(world);
+  const kn = pk ? pk.kn.toFixed(1) : '1.9';
+  const word = pk && pk.stress > 1.4 ? 'SNAP!' : 'CRACK!';
+  spawnCallout(world.fx, x + 140, y - 70, `${word} ${kn} kN`, '#e63946');
+}
+
+// Dust + splinters + sparks + shockwave ring at a collapse point.
+export function stageFx(world, x, y) {
+  spawnDust(world.fx, x, y, 18);
+  spawnSplinters(world.fx, x, y, 14);
+  spawnSparks(world.fx, x, y, 16, '#ffd23e');
+  spawnRing(world.fx, x, y, '#e63946');
+}

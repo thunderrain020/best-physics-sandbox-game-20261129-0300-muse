@@ -7,7 +7,7 @@ export function drawBackdrop(ctx, world, view) {
   const g = ctx.createLinearGradient(0, 0, 0, ch);
   g.addColorStop(0, zone.sky[0]);
   g.addColorStop(0.7, zone.sky[1]);
-  g.addColorStop(1, '#2e3a4e');
+  g.addColorStop(1, '#3a4a60');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, cw, ch);
 
@@ -18,7 +18,7 @@ export function drawBackdrop(ctx, world, view) {
     const x = i * 480 - off;
     const h = 120 + ((i * 53) % 70);
     const base = ch * 0.72;
-    ctx.fillStyle = 'rgba(20, 18, 26, 0.55)';
+    ctx.fillStyle = 'rgba(52, 44, 34, 0.62)';
     ctx.beginPath();
     ctx.moveTo(x, base);
     ctx.lineTo(x + 40, base - h * 0.55);
@@ -42,15 +42,15 @@ export function drawBackdrop(ctx, world, view) {
       ctx.stroke();
     }
     // Rim light on the mesa top edge.
-    ctx.strokeStyle = 'rgba(240, 168, 48, 0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(240, 168, 48, 0.55)';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(x + 110, base - h);
     ctx.lineTo(x + 190, base - h);
     ctx.stroke();
     // Distant quarry derrick silhouette on every second mesa.
     if (i % 2 === 0) {
-      ctx.strokeStyle = 'rgba(20, 18, 26, 0.6)';
+      ctx.strokeStyle = 'rgba(52, 44, 34, 0.65)';
       ctx.lineWidth = 3;
       const dx = x + 240, dy = base - h * 0.78;
       ctx.beginPath();
@@ -64,14 +64,14 @@ export function drawBackdrop(ctx, world, view) {
   // Atmospheric haze band above the horizon.
   const hg = ctx.createLinearGradient(0, ch * 0.55, 0, ch * 0.75);
   hg.addColorStop(0, 'rgba(240, 168, 48, 0)');
-  hg.addColorStop(0.5, 'rgba(240, 168, 48, 0.08)');
+  hg.addColorStop(0.5, 'rgba(240, 168, 48, 0.14)');
   hg.addColorStop(1, 'rgba(240, 168, 48, 0)');
   ctx.fillStyle = hg;
   ctx.fillRect(0, ch * 0.55, cw, ch * 0.2);
 
   // Warm survey-lamp glow top-right.
   const rg = ctx.createRadialGradient(cw - 180, 90, 10, cw - 180, 90, 260);
-  rg.addColorStop(0, 'rgba(240, 168, 48, 0.20)');
+  rg.addColorStop(0, 'rgba(240, 168, 48, 0.28)');
   rg.addColorStop(1, 'rgba(240, 168, 48, 0)');
   ctx.fillStyle = rg;
   ctx.fillRect(cw - 440, 0, 440, 340);

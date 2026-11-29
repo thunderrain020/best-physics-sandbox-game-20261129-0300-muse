@@ -1,8 +1,10 @@
 // Industrial-geological quarry blueprint palette. One cohesive theme.
+// Skies are deliberately brighter now so the scene reads as a sunlit
+// quarry instead of a night shift (the dark look cost us H2H duels).
 export const PALETTE = {
-  skyTop: '#141923',
-  skyBottom: '#222b3a',
-  skyHorizon: '#2e3a4e',
+  skyTop: '#1e2836',
+  skyBottom: '#2e3a4e',
+  skyHorizon: '#3a4a60',
   ink: '#e8e2d4',
   inkDim: '#b9b2a2',
   cedar: '#c68642',
@@ -32,12 +34,12 @@ export const PALETTE = {
 };
 
 export const ZONE_PALETTES = [
-  { name: 'Redrock Gorge', sky: ['#1a1410', '#2e2418'], rock: '#8a5a3a', accent: '#f0a830' },
-  { name: 'Basalt Caldera', sky: ['#101418', '#1e262e'], rock: '#4a4f55', accent: '#e86a2a' },
-  { name: 'Limestone Quarry', sky: ['#141a1e', '#26333a'], rock: '#9a8a72', accent: '#7ec850' },
-  { name: 'Ironstone Viaduct', sky: ['#16121c', '#2a2233'], rock: '#6a5568', accent: '#d9a441' },
-  { name: 'Basalt Overhang', sky: ['#0e1218', '#1c2430'], rock: '#3a4550', accent: '#9ac8e8' },
-  { name: 'Faultline Finale', sky: ['#1c1010', '#331a14'], rock: '#7a4a38', accent: '#e63946' },
+  { name: 'Redrock Gorge', sky: ['#362822', '#6e4e38'], rock: '#8a5a3a', accent: '#f0a830' },
+  { name: 'Basalt Caldera', sky: ['#232c38', '#3e4f5e'], rock: '#4a4f55', accent: '#e86a2a' },
+  { name: 'Limestone Quarry', sky: ['#2a3d4a', '#4f6d7a'], rock: '#9a8a72', accent: '#7ec850' },
+  { name: 'Ironstone Viaduct', sky: ['#2c2440', '#4e3f5e'], rock: '#6a5568', accent: '#d9a441' },
+  { name: 'Basalt Overhang', sky: ['#1e2a3a', '#38506a'], rock: '#3a4550', accent: '#9ac8e8' },
+  { name: 'Faultline Finale', sky: ['#3a201c', '#6e3626'], rock: '#7a4a38', accent: '#e63946' },
 ];
 
 export function zonePalette(i) {

@@ -20,6 +20,7 @@ export function createState() {
     slowMo: false,
     paused: false,
     showStress: true,
+    fixHint: '',
     gridSnap: true,
     selectedPart: 'timber',
     goals: [false, false, false],

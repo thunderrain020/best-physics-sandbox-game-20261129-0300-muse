@@ -1,4 +1,5 @@
 // Telegraphs: dashed load-path / trajectory route line, numbered stops, aim guide.
+import { aimReadout } from '../systems/flight.js';
 export function drawRoute(ctx, world, view) {
   const route = world.route;
   if (!route || route.length < 2) return;
@@ -43,7 +44,38 @@ export function drawAimGuide(ctx, world, view) {
   ctx.fillStyle = '#e8e2d4';
   ctx.font = '12px "Consolas", monospace';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  const len = Math.hypot(aim.x1 - aim.x0, aim.y1 - aim.y0).toFixed(0);
-  ctx.fillText(`${len} px`, (a.x + b.x) / 2 + 8, (a.y + b.y) / 2);
+  const readout = aimReadout(world, { x: aim.x0, y: aim.y0 }, { x: aim.x1, y: aim.y1 });
+  ctx.fillText(readout, (a.x + b.x) / 2 + 8, (a.y + b.y) / 2);
+  ctx.restore();
+}
+
+// Dashed predicted flight arc for the active payload, from its launch
+// velocity (Verlet: velocity = (pos - prev) * 480 px/s), 1.2 s ahead.
+export function drawFlightTrail(ctx, world, view) {
+  const list = world.payloads || [];
+  if (!list.length) return;
+  const p = list[list.length - 1];
+  if (p.grounded || (!p.flying && (p.vx === 0 && p.vy === 0))) return;
+  const { cam, cw, ch } = view;
+  const toS = (x, y) => ({ x: (x - cam.x) * cam.zoom + cw / 2, y: (y - cam.y) * cam.zoom + ch / 2 });
+  const g = 980;
+  let x = p.x, y = p.y;
+  const vx = p.vx || (p.x - p.px) * 480;
+  const vy = p.vy || (p.y - p.py) * 480;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(126, 200, 80, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  const s0 = toS(x, y);
+  ctx.moveTo(s0.x, s0.y);
+  for (let t = 0.05; t <= 1.2; t += 0.05) {
+    const px = x + vx * t;
+    const py = y + vy * t + 0.5 * g * t * t;
+    const s = toS(px, py);
+    ctx.lineTo(s.x, s.y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
   ctx.restore();
 }

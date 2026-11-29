@@ -13,6 +13,7 @@ import { showDefeat } from './ui/victory-modal.js';
 import { createDraft, pickDraft, rerollDraft } from './systems/draft.js';
 import { setMode, togglePause, toggleSlowMo } from './core/state.js';
 import { addScore } from './core/state.js';
+import { PART_HOTKEYS } from './data/parts.js';
 import { wireBuildInteraction } from './ui/build-interaction.js';
 import { setupShotMode } from './ui/shot-modes.js';
 
@@ -36,6 +37,8 @@ function refreshUi() {
     resetSim: () => { game.resetSim(); refreshUi(); showToast(els, 'Reset to build state'); },
     quake: () => { game.quake(6, 6); showToast(els, 'Magnitude-6 tremor!'); },
     detonate: () => { const n = game.detonate(); showToast(els, n > 0 ? `Detonated ${n} charge(s)` : 'No armed charges'); },
+    toggleSlowMo: () => { toggleSlowMo(state); refreshUi(); showToast(els, state.slowMo ? 'Slow motion ON (0.25x)' : 'Slow motion OFF'); },
+    toggleStress: () => { state.showStress = !state.showStress; game.world.showStress = state.showStress; refreshUi(); showToast(els, state.showStress ? 'Stress labels ON' : 'Stress labels OFF'); },
     undo: () => { game.undo(); refreshUi(); },
   });
 }
@@ -56,14 +59,14 @@ input.onKey = (k) => {
   else if (k === 't') { game.quake(6, 6); showToast(els, 'Magnitude-6 tremor!'); }
   else if (k === 'e') { const n = game.detonate(); showToast(els, n > 0 ? `Detonated ${n} charge(s)` : 'No armed charges'); }
   else if (k === 'z') { game.undo(); refreshUi(); }
-  else if (k === 'f') { toggleSlowMo(state); showToast(els, state.slowMo ? 'Slow motion ON' : 'Slow motion OFF'); }
+  else if (k === 'v') { toggleSlowMo(state); refreshUi(); showToast(els, state.slowMo ? 'Slow motion ON (0.25x)' : 'Slow motion OFF'); }
+  else if (k === 'x') { state.showStress = !state.showStress; game.world.showStress = state.showStress; refreshUi(); showToast(els, state.showStress ? 'Stress labels ON' : 'Stress labels OFF'); }
   else if (k === 'p') { togglePause(state); }
   else if (k === 'm') { setMuted(!isMuted()); showToast(els, isMuted() ? 'Muted' : 'Sound on'); }
   else if (k === 'Escape') { showTitleScreen(); }
-  else if (k >= '1' && k <= '9') {
-    const ids = ['timber', 'steel', 'cable', 'piston', 'spring', 'wheel', 'charge'];
-    const id = ids[Number(k) - 1];
-    if (id) { state.selectedPart = id; state.selectedTool = 'part'; refreshUi(); }
+  else if (PART_HOTKEYS[k]) {
+    const id = PART_HOTKEYS[k];
+    state.selectedPart = id; state.selectedTool = 'part'; state.selectedSpawn = null; refreshUi();
   }
 };
 

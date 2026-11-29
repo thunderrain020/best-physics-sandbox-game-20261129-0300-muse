@@ -1,8 +1,8 @@
 /* CragRig: Truss & Tremor — industrial-geological quarry blueprint theme.
    Deep slate-indigo sky, warm cedar, gunmetal steel, hazard amber, crimson stress. */
 :root {
-  --sky-0: #141923;
-  --sky-1: #222b3a;
+  --sky-0: #1e2836;
+  --sky-1: #2e3a4e;
   --ink: #e8e2d4;
   --ink-dim: #b9b2a2;
   --cedar: #c68642;
@@ -39,27 +39,29 @@ body {
 .pill b { color: var(--brass); font-weight: 700; }
 .pill .num { font-family: "Consolas", "SF Mono", monospace; font-size: 13px; color: var(--ink); }
 .toolbar {
-  left: 50%; bottom: 12px; transform: translateX(-50%);
-  display: flex; gap: 6px; align-items: center;
-  background: var(--panel); border: 1px solid var(--panel-line); border-radius: 12px;
-  padding: 8px 10px; z-index: 6; max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center;
+  left: 0; bottom: 0; transform: none; width: 100vw;
+  display: flex; gap: 2px; align-items: center;
+  background: var(--panel); border: 1px solid var(--panel-line);
+  border-left: none; border-right: none; border-bottom: none; border-radius: 0;
+  padding: 2px 4px; z-index: 6; max-width: none; flex-wrap: nowrap; justify-content: center;
+  min-height: 32px; overflow: hidden;
 }
 .tool {
   border: 1px solid rgba(232, 226, 212, 0.25); background: rgba(34, 43, 58, 0.9);
-  color: var(--ink); border-radius: 8px; padding: 7px 9px; font-size: 13px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 6px; line-height: 1; white-space: nowrap;
+  color: var(--ink); border-radius: 5px; padding: 2px 4px; font-size: 10px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 2px; line-height: 1; white-space: nowrap;
 }
 .tool:hover { border-color: var(--amber); }
 .tool.active { background: var(--amber); color: #1a1408; border-color: var(--amber); font-weight: 700; }
 .tool .key {
-  display: inline-block; min-width: 18px; text-align: center; padding: 2px 4px;
-  border: 1px solid rgba(232, 226, 212, 0.4); border-radius: 4px; font-size: 11px;
+  display: inline-block; min-width: 11px; text-align: center; padding: 0 2px;
+  border: 1px solid rgba(232, 226, 212, 0.4); border-radius: 3px; font-size: 9px;
   background: rgba(0, 0, 0, 0.35); font-family: "Consolas", monospace;
 }
-.tool .cost { color: var(--brass); font-family: "Consolas", monospace; font-size: 12px; }
+.tool .cost { color: var(--brass); font-family: "Consolas", monospace; font-size: 9px; }
 .modal {
   inset: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(8, 6, 12, 0.92); z-index: 10;
+  background: rgba(8, 6, 12, 0.55); z-index: 10;
 }
 .modal .card {
   width: min(860px, 94vw); max-height: 92vh; overflow: auto;
