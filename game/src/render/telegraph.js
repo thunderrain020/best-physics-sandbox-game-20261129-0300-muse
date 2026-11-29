@@ -42,10 +42,15 @@ export function drawAimGuide(ctx, world, view) {
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = '#e8e2d4';
-  ctx.font = '12px "Consolas", monospace';
+  ctx.font = 'bold 12px "Consolas", monospace';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   const readout = aimReadout(world, { x: aim.x0, y: aim.y0 }, { x: aim.x1, y: aim.y1 });
-  ctx.fillText(readout, (a.x + b.x) / 2 + 8, (a.y + b.y) / 2);
+  const rx = (a.x + b.x) / 2 + 8, ry = (a.y + b.y) / 2;
+  const rw = ctx.measureText(readout).width + 12;
+  ctx.fillStyle = 'rgba(12, 16, 26, 0.88)';
+  ctx.fillRect(rx - 6, ry - 9, rw, 18);
+  ctx.fillStyle = '#e8e2d4';
+  ctx.fillText(readout, rx, ry);
   ctx.restore();
 }
 

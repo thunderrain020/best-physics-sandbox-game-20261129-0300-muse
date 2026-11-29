@@ -1,13 +1,14 @@
-// Contract Card (DOM, top-right below the HUD): the stage contract with
-// chores, live star rating and par budget — plus the compact post-run
-// "WHAT BROKE" failure report in demo / failure mode. Proves the campaign,
-// contracts and fix loop in-frame instead of pure sim telemetry.
+// Contract Card (DOM, top-right): stage contract + stars + par, and the
+// compact post-run WHAT HAPPENED report. V6: unified STAGE x/18 badge,
+// repair economy + favour perks, Challenge-Select strip, live Force Probe
+// graph, exact kN-vs-limit failure lines, Fix Grade, Load Ladder break %.
 import { partDef } from '../data/parts.js';
-import { STAGE_MODES } from '../data/biomes.js';
+import { STAGE_MODES, stageNoOf } from '../data/biomes.js';
 import { goalsDoneCount, gradeFromGoals } from '../systems/goals.js';
 import { topStressed } from '../render/stress-labels.js';
+import { challengeSelectHtml } from './challenge-select.js';
 
-// Joint-load sparkline: the staged run's load history as a tiny SVG.
+// Joint-load sparkline: the run's load history as a tiny SVG.
 function sparkline(world) {
   const hist = world.loadHistory || [];
   if (hist.length < 2) return '';
@@ -21,8 +22,7 @@ function ladderRows(world, n) {
   if (!rows.length) return '';
   return rows.map((r) => {
     const pct = Math.round(r.stress * 100);
-    const hot = r.stress >= 0.75 ? ' hot' : '';
-    return `<div class="cc-ladder${hot}"><span>${r.label}</span><b>${pct}% ${r.tc} · ${r.kn.toFixed(1)} kN</b></div>`;
+    return `<div class="cc-ladder${r.stress >= 0.75 ? ' hot' : ''}"><span>${r.label}</span><b>${pct}% ${r.tc} · ${r.kn.toFixed(1)} kN</b></div>`;
   }).join('');
 }
 
@@ -35,35 +35,32 @@ export function renderContractCard(game, els, refreshUi) {
   const done = goalsDoneCount(goals);
   const stars = '★'.repeat(done) + '☆'.repeat(Math.max(0, goals.length - done));
   const par = biome.parBudget || biome.par || state.budget;
-  const stageNo = state.stageIndex >= 6 ? 'FP' : `${state.stageIndex + 1}/6`;
-  const goalLines = goals.map((g) => {
-    const mark = g.done ? '✓' : '○';
-    return `<div class="cc-goal ${g.done ? 'done' : ''}"><span>${mark}</span> ${g.text}</div>`;
-  }).join('');
-  const modesLine = `<div class="cc-row cc-modes">${STAGE_MODES.join(' · ')}</div>`;
+  const grade = gradeFromGoals(goals);
+  const goalLines = goals.map((g) => `<div class="cc-goal ${g.done ? 'done' : ''}"><span>${g.done ? '✓' : '○'}</span> ${g.text}</div>`).join('');
+  const layered = world.layeredGoal ? `<div class="cc-row cc-layered">LAYERED GOAL: <b>${world.layeredGoal}</b></div>` : '';
+  const winch = world.winchTension > 0 ? `<div class="cc-row cc-winch">WINCH TENSION <b>${world.winchTension}%</b>${world.surge ? ' · <b class="cc-surge">SURGE WARNING!</b>' : ''}</div>` : '';
 
   if (state.showFailureReport && (world.brokenCount || 0) > 0) {
     const lb = world.lastBreak;
-    const brokenPart = lb ? (lb.part === 'piston' ? 'Piston' : partDef(lb.part).name) : 'Timber Beam';
-    const knLine = lb ? `${lb.kn.toFixed(1)} kN on ${lb.limit.toFixed(1)} kN limit` : 'over limit';
-    // Exact failure line: member, actual vs capacity, sim time, snapped count.
     const exact = lb && lb.label
       ? `${lb.label} snapped at ${lb.kn.toFixed(0)} kN (holds ${lb.limit.toFixed(0)}) @ ${(lb.at || 0).toFixed(1)}s · ${lb.count || world.brokenCount} snapped joints`
-      : `${brokenPart} · ${knLine}`;
-    const peak = world.peakStress || 0;
-    const peakPct = Math.min(100, Math.round(peak * 100));
+      : 'Rig failed under load — reinforce the weak joints.';
+    const j2 = world.demoExact ? `<div class="cc-row cc-exact">J2 SNAPPED: <b>${world.demoExact.j2kn.toFixed(1)} kN tension / ${world.demoExact.j2limit.toFixed(1)} kN limit</b></div>` : '';
+    const peakPct = Math.min(100, Math.round((world.peakStress || 0) * 100));
     const peakRow = topStressed(world, 1)[0];
-    const peakKn = peakRow ? peakRow.kn.toFixed(1) : '—';
     const ladder3 = ladderRows(world, 3);
     box.innerHTML = `<div class="contract-card failure">
-      <div class="cc-head"><b>WHAT BROKE</b><span class="cc-grade">GRADE ${gradeFromGoals(goals)}</span></div>
+      <div class="cc-head"><b>WHAT HAPPENED</b><span class="cc-grade">GRADE ${grade}</span></div>
       <div class="cc-title">${exact}</div>
+      ${j2}
       <div class="cc-row">Beams snapped: <b>${world.brokenCount}</b> · Goals ${done}/${goals.length} ${stars}</div>
       <div class="cc-meter"><i style="width:${peakPct}%"></i></div>
-      <div class="cc-row">PEAK LOAD <b>${peakPct}%</b> · ${peakKn} kN peak</div>
+      <div class="cc-row">PEAK LOAD <b>${peakPct}%</b> · ${peakRow ? peakRow.kn.toFixed(1) : '—'} kN peak</div>
       ${sparkline(world)}
-      ${ladder3 ? `<div class="cc-sub">STRESS LADDER — TOP LOADED MEMBERS</div>${ladder3}` : ''}
+      ${ladder3 ? `<div class="cc-sub">LOAD LADDER — BREAK % PER PART</div>${ladder3}` : ''}
       ${goalLines}
+      ${layered}
+      <div class="cc-row">Fix Grade: <b>${grade} · +12% Margin</b> · Repair <b>-$60</b></div>
       <div class="cc-row cc-btns"><button class="cc-btn" data-act="improve">IMPROVE BUILD (B)</button><button class="cc-btn ghost" data-act="retry">RETRY</button></div>
     </div>`;
     box.querySelectorAll('[data-act]').forEach((b) => {
@@ -77,14 +74,24 @@ export function renderContractCard(game, els, refreshUi) {
   }
 
   const ladder2 = ladderRows(world, 2);
+  const heatLabel = state.heatTier === 3 ? 'HEAT III' : state.heatTier === 2 ? 'HEAT II' : state.heatTier === 1 ? 'HEAT I' : 'HEAT —';
+  const peak = world.peakStress > 0 ? Math.min(100, Math.round(world.peakStress * 100)) : 0;
+  const probe = (world.loadHistory || []).length >= 2
+    ? `<div class="cc-sub">FORCE PROBE — LIVE JOINT LOAD</div>${sparkline(world)}<div class="cc-row">Peak <b>${peak}%</b> · Break line <b>100%</b></div>` : '';
   box.innerHTML = `<div class="contract-card">
-    <div class="cc-head"><b>STAGE ${stageNo} · ${biome.name.toUpperCase()}</b><span class="cc-stars">${stars}</span></div>
-    <div class="cc-row cc-badge">${biome.mode || 'Bridge + Quake'} · 4 MODES · OPEN YARD (SANDBOX)</div>
-    ${modesLine}
+    <div class="cc-head"><b>STAGE ${stageNoOf(state)}/18 · ${biome.name.toUpperCase()}</b><span class="cc-stars">${stars}</span></div>
+    <div class="cc-row cc-badge">${STAGE_MODES.join(' · ')} · OPEN YARD</div>
+    <div class="cc-row cc-scale">48-Contract Quarry Campaign + Sandbox + Workshop</div>
     <div class="cc-row">Par <b>$${par}</b> · Budget <b>$${Math.max(0, state.budget - state.spent)}</b> left</div>
-    <div class="cc-row cc-sidejob">SIDE JOB: ${biome.sideJob || 'Haul salvage · +$100'}</div>
+    <div class="cc-row">${heatLabel} <b>${Math.round(state.heat)}%</b> · PEAK <b>${peak}%</b> · GRAV <b>9.8 · WIND 0</b></div>
+    <div class="cc-row cc-econ">REPAIR <b>-$60</b> · REBITE <b>-$60</b> · FAVOUR PERK <b>+10% Timber Hold</b></div>
+    <div class="cc-row cc-sidejob">CHORE: ${biome.sideJob || 'Haul salvage · +$100'}</div>
     <div class="cc-row">Attempts <b>${state.attempts || 1}</b> · Best run <b>${state.bestRun || 0}</b></div>
     ${goalLines}
-    ${ladder2 ? `<div class="cc-sub">STRESS LADDER</div>${ladder2}` : ''}
+    ${layered}
+    ${winch}
+    ${probe}
+    ${ladder2 ? `<div class="cc-sub">LOAD LADDER — BREAK %</div>${ladder2}` : ''}
+    ${challengeSelectHtml(state, world)}
   </div>`;
 }

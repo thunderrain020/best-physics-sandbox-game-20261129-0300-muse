@@ -21,6 +21,7 @@ export function createWorld(biome, seed) {
     foreman: createForeman(-350, 534), inspector: createInspector(-200, 534),
     tremor: createTremor(), fx: createFx(),
     time: 0, brokenCount: 0, deliveredCount: 0, spent: 0, lastBreak: null,
+    snapCount: 0, winchTension: 0, surge: false, layeredGoal: '', demoExact: null,
     goals: createGoals(biome), props: propsForBiome(biome.zone || 0, rng),
     maxHeight: 9999, tremorSurvived: false, bestRange: 0, collapsePct: 0,
     chargesUsed: 0, cargoDelivered: false, craneHoldTime: 0, cartsCrossed: 0,

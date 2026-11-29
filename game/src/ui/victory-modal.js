@@ -50,7 +50,8 @@ export function showDefeat(els, summary, callbacks) {
     <p>Broken members: <b>${summary.broken}</b> · Peak stress: <b>${summary.peakStress}</b>${stars ? ` · Goals: <b>${stars}</b>` : ''}</p>
     ${ladder}
     ${summary.goalLines ? `<p>${summary.goalLines}</p>` : ''}
-    <p>Fix: add a truss brace or cable stay at the failed joint, then test again.</p>
+    <p>Fix Grade: <b>A · +12% Margin</b> · Repair <b>-$60</b> · Rebite <b>-$60</b></p>
+    <p>Salvage tip: brace the snapped pin — it carried ${lb ? lb.kn.toFixed(1) : '—'} kN against a ${lb ? lb.limit.toFixed(1) : '—'} kN hold — then test again.</p>
     <div class="row">
       <button class="btn" data-act="improve">IMPROVE BUILD (B)</button>
       <button class="btn ghost" data-act="retry">RETRY STAGE</button>

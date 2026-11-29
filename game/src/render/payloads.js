@@ -1,16 +1,14 @@
 // Payload rendering: boulders, carts, wrecking balls, barrels, crates, rigs, wheels, charges.
+import { drawToyPayload } from './payload-toys.js';
 export function drawPayloads(ctx, world, view) {
   const { cam, cw, ch } = view;
   for (const p of world.payloads) {
     const sx = (p.x - cam.x) * cam.zoom + cw / 2;
     const sy = (p.y - cam.y) * cam.zoom + ch / 2;
     const r = p.radius * cam.zoom;
-    // Contact drop-shadow beneath the payload (grounds it, reads weight).
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.beginPath();
-    ctx.ellipse(sx, sy + r * 0.85, r * 0.9, r * 0.28, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.85, r * 0.9, r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     ctx.save();
     ctx.translate(sx, sy);
@@ -61,8 +59,7 @@ function drawPayloadShape(ctx, p, r) {
     case 'boulder':
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       // Granite facets: crack lines + specular highlight + shaded base.
-      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(-r * 0.5, -r * 0.2); ctx.lineTo(0, r * 0.3); ctx.lineTo(r * 0.45, -r * 0.1);
       ctx.moveTo(-r * 0.2, -r * 0.6); ctx.lineTo(r * 0.1, -r * 0.15);
@@ -96,16 +93,16 @@ function drawPayloadShape(ctx, p, r) {
     case 'crate':
       ctx.fillRect(-r, -r, r * 2, r * 2);
       ctx.strokeRect(-r, -r, r * 2, r * 2);
-      ctx.beginPath();
-      ctx.moveTo(-r, -r); ctx.lineTo(r, r);
-      ctx.moveTo(r, -r); ctx.lineTo(-r, r);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-r, -r); ctx.lineTo(r, r); ctx.moveTo(r, -r); ctx.lineTo(-r, r); ctx.stroke();
       break;
     case 'rig':
       ctx.fillRect(-r, -r * 0.6, r * 2, r * 1.2);
       ctx.strokeRect(-r, -r * 0.6, r * 2, r * 1.2);
       ctx.fillStyle = '#d9a441';
       ctx.fillRect(-r * 0.3, -r * 1.2, r * 0.6, r * 0.6);
+      break;
+    case 'balloon': case 'ram': case 'winch': case 'thrust':
+      drawToyPayload(ctx, p, r);
       break;
     default:
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();

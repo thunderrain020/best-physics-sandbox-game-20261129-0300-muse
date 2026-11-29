@@ -43,6 +43,12 @@ export function wireBuildInteraction(game, canvas, els, refreshUi, showToast) {
       play('place');
       return;
     }
+    // Grab tool: throw a boulder where you click (interactive test toy).
+    if (state.selectedTool === 'grab') {
+      game.spawnPayload('boulder', w.x, w.y);
+      play('place');
+      return;
+    }
     if (state.selectedTool === 'part' && state.selectedPart === 'wheel') {
       const n = findNodeNear(game.world.nodes, w.x, w.y, 40);
       if (n) { game.world.wheels.push(createWheel(n.id, n.x, n.y, 16)); play('place'); }

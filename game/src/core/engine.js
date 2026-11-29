@@ -98,7 +98,7 @@ export function createGame(canvas, els) {
           if (imp > 12) play('thud');
         },
       });
-      if (broke > 0) play('snap');
+      if (broke > 0) { play('snap'); world.snapCount = (world.snapCount || 0) + broke; }
       updateTremor(world.tremor, dt * slow);
       world.simTime = (world.simTime || 0) + dt * slow;
       // Joint-load history for the diagnostic sparkline (cap 48 frames).

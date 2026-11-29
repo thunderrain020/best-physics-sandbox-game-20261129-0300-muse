@@ -57,10 +57,21 @@ export function renderScene(game) {
     drawCrashCam(ctx, world, cw, ch);
   }
 
+  // SNAP counter: bold slow-mo snap tally, top-centre (demo: SNAP x21).
+  if ((world.snapCount || 0) > 0) {
+    drawPill(ctx, (cw - 220) / 2, 10, 220, 28, `SNAP x${world.snapCount} · 0.25x`, { bg: 'rgba(12,16,26,0.92)', border: '#e63946', color: '#ff6b6b' });
+  }
+
+  // Winch tension + surge warning pill, below the HUD on the left.
+  if ((world.winchTension || 0) > 0) {
+    const wt = world.surge ? `WINCH ${world.winchTension}% TENSION · SURGE WARNING!` : `WINCH ${world.winchTension}% TENSION`;
+    drawPill(ctx, 12, 46, 340, 26, wt, { bg: 'rgba(12,16,26,0.92)', border: '#f0a830', color: '#ffd166' });
+  }
+
   // Bottom-left: at most ONE compact pill above the slim toolbar — the fix
   // hint wins; flight metrics only when there is no hint. No canvas pills
   // ever sit behind the DOM HUD (V3 clutter regression).
-  const py = ch - 80;
+  const py = ch - 134;
   if (state.fixHint) {
     drawPill(ctx, 12, py, 340, 28, state.fixHint, { bg: 'rgba(12,16,26,0.92)', border: '#f0a830', color: '#ffd166' });
   } else {
@@ -76,7 +87,7 @@ export function renderScene(game) {
 
 function drawCrashCam(ctx, world, cw, ch) {
   const lb = world.lastBreak;
-  const iw = 220, ih = 140, ix = cw - iw - 12, iy = ch - ih - 78;
+  const iw = 220, ih = 140, ix = cw - iw - 12, iy = ch - ih - 108;
   ctx.save();
   ctx.fillStyle = 'rgba(12, 16, 26, 0.94)';
   ctx.fillRect(ix, iy, iw, ih);

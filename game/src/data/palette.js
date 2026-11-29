@@ -37,10 +37,10 @@ export const PALETTE = {
 // skyKind drives the backdrop: 'golden' warm low sun, 'dusk' violet haze,
 // 'day' crisp blue with a hard sun disc, 'night' dark foundry + stars.
 export const ZONE_PALETTES = [
-  { name: 'Redrock Gorge', sky: ['#c07a3a', '#f2c078'], rock: '#a87a52', accent: '#f0a830', skyKind: 'golden', glow: 'rgba(255, 214, 120, 0.42)' },
-  { name: 'Basalt Caldera', sky: ['#5a4a72', '#e88a5a'], rock: '#7a5a6a', accent: '#e86a2a', skyKind: 'dusk', glow: 'rgba(232, 138, 90, 0.35)' },
-  { name: 'Limestone Quarry', sky: ['#5a9ac8', '#c8e8f8'], rock: '#b09a78', accent: '#7ec850', skyKind: 'day', glow: 'rgba(255, 244, 200, 0.5)' },
-  { name: 'Ironstone Viaduct', sky: ['#141c2e', '#4a3a52'], rock: '#6a5a48', accent: '#e63946', skyKind: 'night', glow: 'rgba(232, 106, 42, 0.4)' },
+  { name: 'Slate Quarry', sky: ['#46606e', '#8fb4bd'], rock: '#6a7a82', accent: '#6ec8e8', skyKind: 'dusk', glow: 'rgba(110, 200, 232, 0.35)' },
+  { name: 'Basalt Caldera', sky: ['#46406a', '#c07868'], rock: '#6a5a6a', accent: '#e86a2a', skyKind: 'dusk', glow: 'rgba(232, 138, 90, 0.35)' },
+  { name: 'Alpine Granite Quarry', sky: ['#6a9ac8', '#d8ecf8'], rock: '#9a948a', accent: '#7ec850', skyKind: 'day', glow: 'rgba(255, 244, 200, 0.5)' },
+  { name: 'Ironstone Viaduct', sky: ['#141c2e', '#4a3a52'], rock: '#5a5148', accent: '#e63946', skyKind: 'night', glow: 'rgba(232, 106, 42, 0.4)' },
   { name: 'Basalt Overhang', sky: ['#4a6a96', '#8ab8d8'], rock: '#5a6a7a', accent: '#9ac8e8', skyKind: 'day', glow: 'rgba(200, 230, 255, 0.4)' },
   { name: 'Faultline Finale', sky: ['#9a5a38', '#e89a5a'], rock: '#9a6a4a', accent: '#e63946', skyKind: 'dusk', glow: 'rgba(232, 154, 90, 0.38)' },
 ];

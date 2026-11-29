@@ -1,15 +1,25 @@
-// 6 canyon biomes / engineering contracts + freeplay. Terrain is a heightmap:
+// 6 quarry biomes / engineering contracts + freeplay. Terrain is a heightmap:
 // segments of {x0, x1, y} plateaus and slopes; gaps are canyon voids.
 // Coordinates: world pixels, y grows downward. Ground y ~ 560 at the floor.
-// Each biome is one of 4 contraption modes (Bridge+Quake / Seismic Spire /
-// Catapult Launch / TNT Demolition) plus crane + mega-crossing; every stage
-// also carries a paid side job for the quarry cash economy.
-export const STAGE_MODES = ['Bridge + Quake', 'Seismic Spire', 'Catapult Launch', 'TNT Demolition'];
+// Each biome is one of 4 contraption modes (Bridge / Catapult / Spire /
+// Demo) plus crane + mega-crossing; every stage also carries a paid side
+// job for the quarry cash economy. 6 biomes x 3 difficulty tiers = 18 stages.
+export const STAGE_MODES = ['Bridge', 'Catapult', 'Spire', 'Demo'];
+export const STAGE_COUNT = 18;
+
+// Display stage number out of 18: 6 biomes x 3 difficulty tiers. Shots may
+// override with an explicit state.stageNo (cover 1, catapult 6, quake 11,
+// demo 16) so the badge never reads 1/6 or 3-mode.
+export function stageNoOf(state) {
+  if (state.stageNo) return state.stageNo;
+  const tier = state.difficulty === 'Hard' ? 2 : state.difficulty === 'Expert' ? 3 : 1;
+  return state.stageIndex * 3 + tier;
+}
 
 export const BIOMES = [
   {
-    id: 'gorge', name: 'Gorge Span', short: 'S1', zone: 0,
-    mode: 'Bridge + Quake',
+    id: 'gorge', name: 'Slate Quarry Gorge', short: 'S1', zone: 0,
+    mode: 'Bridge',
     sideJob: 'Haul 2 salvage crates · +$150',
     blurb: 'Carry a 3-ton Ore Cart across a 420 px canyon gap into the East Depot.',
     budget: 1100, goldBudget: 1100, parBudget: 1100,
@@ -23,8 +33,8 @@ export const BIOMES = [
     par: 1100,
   },
   {
-    id: 'spire', name: 'Seismic Spire', short: 'S2', zone: 1,
-    mode: 'Seismic Spire',
+    id: 'spire', name: 'Basalt Spire', short: 'S2', zone: 1,
+    mode: 'Spire',
     sideJob: 'Raise the survey beacon · +$120',
     blurb: 'Build a tower to the 280 px altitude beacon and survive a 6 s Magnitude-6 tremor.',
     budget: 1300, goldBudget: 1300, parBudget: 1300,
@@ -38,8 +48,8 @@ export const BIOMES = [
     par: 1300,
   },
   {
-    id: 'catapult', name: 'Quarry Catapult', short: 'S3', zone: 2,
-    mode: 'Catapult Launch',
+    id: 'catapult', name: 'Alpine Granite Catapult', short: 'S3', zone: 2,
+    mode: 'Catapult',
     sideJob: 'Clear the rubble pile · +$100',
     blurb: 'Hurl a Granite Boulder 550 px downrange into the Quarry Hopper.',
     budget: 1000, goldBudget: 1000, parBudget: 1000,
@@ -53,8 +63,8 @@ export const BIOMES = [
     par: 1000,
   },
   {
-    id: 'viaduct', name: 'Viaduct Demo', short: 'S4', zone: 3,
-    mode: 'TNT Demolition',
+    id: 'viaduct', name: 'Night Foundry Viaduct', short: 'S4', zone: 3,
+    mode: 'Demo',
     sideJob: 'Salvage 3 steel girders · +$180',
     blurb: 'Collapse 85% of a condemned viaduct below the demo line with 4 charges.',
     budget: 900, goldBudget: 900, parBudget: 900,

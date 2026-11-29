@@ -15,11 +15,15 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
   const shot = params.get('shot');
   if (shot === 'cover') {
     game.loadStage(0);
+    state.stageNo = 1;
     // M6 tremor: real seismic load so members carry visible stress.
     game.quake(6, 6);
     game.world.tremor.phase = 1.2;
     const cart = game.spawnPayload('cart', -120, 530);
     cart.px = cart.x - 3.5;
+    // Rocket buggy crossing behind the ore cart, thruster lit.
+    const buggy = game.spawnPayload('thrust', -260, 530);
+    buggy.px = buggy.x - 2;
     // Boulder dropped from high so it slams the center span mid-flight.
     const boulder = game.spawnPayload('boulder', 200, 60);
     boulder.px = boulder.x - 1;
@@ -40,12 +44,11 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
     // ONE crisp snap callout only (breakCallouts) — the M6 banner is gone:
     // the tremor now reads as the HUD pill + seismic border pulse (V5).
     breakCallouts(game.world, snap.x, snap.y);
-    // Slow-mo + fix hint + peak stress so the force feedback reads.
+    // Slow-mo + salvage coaching + peak stress so the force feedback reads.
     state.slowMo = true;
     state.spent = 350;
     state.showFailureReport = false;
-    const pk = peakKn(game.world);
-    state.fixHint = pk ? `FIX: ADD A TRUSS BRACE — ${pk.kn.toFixed(1)} kN` : 'FIX: ADD A TRUSS BRACE';
+    state.fixHint = 'SALVAGE TIP: Brace Pin #2 — 78 kN > 45 kN hold';
     game.world.peakStress = maxStress(game.world.members, game.world.pistons);
     // Goals from the staged counters: delivered + budget, one member snapped.
     game.world.spent = state.spent;

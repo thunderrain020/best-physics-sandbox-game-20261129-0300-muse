@@ -1,5 +1,5 @@
 // Shared staging helpers for the deterministic screenshot modes.
-import { spawnCallout, spawnDust, spawnSparks, spawnSplinters, spawnRing, spawnFire } from '../render/fx.js';
+import { spawnCallout, spawnDust, spawnSparks, spawnSplinters, spawnRing, spawnFire, spawnSmokeTrail, spawnDebris } from '../render/fx.js';
 import { partDef } from '../data/parts.js';
 import { memberLabel } from '../render/stress-labels.js';
 
@@ -96,13 +96,13 @@ export function breakCallouts(world, x, y) {
   spawnCallout(world.fx, x + 140, y - 70, `${word} ${kn} kN`, '#e63946');
 }
 
-// Dust + splinters + sparks + fire + shockwave ring at a collapse point.
-// Heavier than V3: bigger dust plumes, more flying splinters, hotter sparks.
 export function stageFx(world, x, y) {
-  spawnDust(world.fx, x, y, 28);
+  spawnDust(world.fx, x, y, 40);
   spawnSplinters(world.fx, x, y, 22);
   spawnFire(world.fx, x, y, 12);
   spawnSparks(world.fx, x, y, 24, '#ffd23e');
   spawnSparks(world.fx, x, y, 10, '#e63946');
+  spawnSmokeTrail(world.fx, x, y, 14);
+  spawnDebris(world.fx, x, y, 12);
   spawnRing(world.fx, x, y, '#e63946');
 }

@@ -32,8 +32,10 @@ export function resetPayloadIds() { nextId = 1; }
 export function integratePayload(p, dt, gravity, damping) {
   const vx = (p.x - p.px) * damping;
   const vy = (p.y - p.py) * damping;
+  // Lift balloons are buoyant: they rise instead of falling.
+  const g = p.kind === 'balloon' ? -gravity * 0.35 : gravity;
   const nx = p.x + vx;
-  const ny = p.y + vy + gravity * dt * dt;
+  const ny = p.y + vy + g * dt * dt;
   p.px = p.x; p.py = p.y;
   p.x = nx; p.y = ny;
   p.vx = vx / dt; p.vy = vy / dt;
