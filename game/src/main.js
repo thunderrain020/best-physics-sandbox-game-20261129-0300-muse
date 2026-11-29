@@ -4,6 +4,7 @@ import { startLoop } from './core/loop.js';
 import { unlockAudio, play, setMuted, isMuted } from './core/audio.js';
 import { renderScene } from './render/scene.js';
 import { renderHud, showToast } from './ui/hud.js';
+import { renderContractCard } from './ui/contract-card.js';
 import { renderToolbar } from './ui/toolbar.js';
 import { showTitle, hideModal } from './ui/title-screen.js';
 import { showDraft } from './ui/draft-modal.js';
@@ -13,23 +14,20 @@ import { showDefeat } from './ui/victory-modal.js';
 import { createDraft, pickDraft, rerollDraft } from './systems/draft.js';
 import { setMode, togglePause, toggleSlowMo } from './core/state.js';
 import { addScore } from './core/state.js';
-import { PART_HOTKEYS } from './data/parts.js';
+import { PART_HOTKEYS, partDef } from './data/parts.js';
 import { wireBuildInteraction } from './ui/build-interaction.js';
 import { setupShotMode } from './ui/shot-modes.js';
 
 const canvas = document.getElementById('game');
-const els = {
-  hud: document.getElementById('hud'),
-  toolbar: document.getElementById('toolbar'),
-  modal: document.getElementById('modal'),
-  toast: document.getElementById('toast'),
-};
+const els = {};
+for (const id of ['hud', 'contract', 'toolbar', 'modal', 'toast']) els[id] = document.getElementById(id);
 
 const game = createGame(canvas, els);
 const { state, input } = game;
 
 function refreshUi() {
   renderHud(state, game.world, els);
+  renderContractCard(game, els, refreshUi);
   renderToolbar(state, game.world, els, {
     selectPart: (id) => { state.selectedPart = id; state.selectedTool = 'part'; state.selectedSpawn = null; refreshUi(); play('click'); },
     selectSpawn: (id) => { state.selectedSpawn = id; state.selectedTool = 'spawn'; state.selectedPart = null; refreshUi(); play('click'); },
@@ -101,13 +99,12 @@ game.onStageClear = (grade) => {
   });
 };
 
-game.onStageFail = (summary) => {
-  showDefeat(els, summary, {
-    onAct: (act) => {
-      if (act === 'retry') { hideModal(els); game.loadStage(state.stageIndex); refreshUi(); }
-      else { hideModal(els); showTitleScreen(); }
-    },
-  });
+game.onStageFail = (s) => {
+  const g = game.world.goals || [], lb = game.world.lastBreak;
+  s.lastBreak = lb ? { ...lb, partName: lb.part === 'piston' ? 'Piston' : partDef(lb.part).name } : null;
+  s.stars = g.filter((x) => x.done).length;
+  s.goalLines = g.map((x) => (x.done ? '✓ ' : '○ ') + x.text).join(' · ');
+  showDefeat(els, s, { onAct: (a) => { hideModal(els); if (a === 'retry' || a === 'improve') { game.loadStage(state.stageIndex); refreshUi(); } else showTitleScreen(); } });
 };
 
 function resize() {

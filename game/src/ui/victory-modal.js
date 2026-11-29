@@ -4,9 +4,16 @@ export function showVictory(els, summary, callbacks) {
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');
   const s = summary;
+  const stars = '★'.repeat(s.stars || 3) + '☆'.repeat(Math.max(0, 3 - (s.stars || 3)));
+  const parLine = s.parBudget != null
+    ? `<p>Par budget: <b>$${s.parBudget}</b> · You spent: <b>$${s.spent != null ? s.spent : '—'}</b> · ${s.spent != null && s.spent <= s.parBudget ? '<b style="color:#7ec850">UNDER PAR ✓</b>' : '<b style="color:#f0a830">OVER PAR</b>'}</p>`
+    : '';
+  const gradeLine = s.goalLines ? `<p>${s.goalLines}</p>` : '';
   modal.innerHTML = `<div class="card">
     <h1>Stage Clear!</h1>
-    <p><span class="pill" style="font-size:22px">GRADE ${s.grade}</span> <span class="pill">FEATS ${s.feats}</span> <span class="pill">BEST RUN ${s.bestRun}</span></p>
+    <p><span class="pill" style="font-size:22px">GRADE ${s.grade}</span> <span class="pill" style="font-size:22px">${stars}</span> <span class="pill">FEATS ${s.feats}</span> <span class="pill">BEST RUN ${s.bestRun}</span></p>
+    ${parLine}
+    ${gradeLine}
     <h2>Run Stats</h2>
     <p>Budget saved: <b>$${s.budgetSaved}</b> · Peak stress survived: <b>${s.peakStress}</b> · Zero-snap stages: <b>${s.zeroSnap}</b> · Payloads delivered: <b>${s.delivered}</b></p>
     <h2>Per-Stage Results</h2>
@@ -30,12 +37,20 @@ export function showDefeat(els, summary, callbacks) {
   const modal = els.modal;
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');
+  const lb = summary.lastBreak;
+  const brokeLine = lb
+    ? `<p><b>WHAT BROKE:</b> ${lb.partName || 'Timber Beam'} · ${lb.kn.toFixed(1)} kN on ${lb.limit.toFixed(1)} kN limit — over capacity, so the joint snapped.</p>`
+    : `<p>${summary.reason || 'The rig collapsed under load. Reinforce the weak joints and try again.'}</p>`;
+  const stars = summary.stars != null ? '★'.repeat(summary.stars) + '☆'.repeat(Math.max(0, 3 - summary.stars)) : '';
   modal.innerHTML = `<div class="card">
-    <h1>Structure Failed</h1>
-    <p>${summary.reason || 'The rig collapsed under load. Reinforce the weak joints and try again.'}</p>
-    <p>Broken members: <b>${summary.broken}</b> · Peak stress: <b>${summary.peakStress}</b></p>
+    <h1>Structure Failed — What Broke</h1>
+    ${brokeLine}
+    <p>Broken members: <b>${summary.broken}</b> · Peak stress: <b>${summary.peakStress}</b>${stars ? ` · Goals: <b>${stars}</b>` : ''}</p>
+    ${summary.goalLines ? `<p>${summary.goalLines}</p>` : ''}
+    <p>Fix: add a truss brace or cable stay at the failed joint, then test again.</p>
     <div class="row">
-      <button class="btn" data-act="retry">RETRY STAGE</button>
+      <button class="btn" data-act="improve">IMPROVE BUILD (B)</button>
+      <button class="btn ghost" data-act="retry">RETRY STAGE</button>
       <button class="btn ghost" data-act="title">TITLE SCREEN</button>
     </div>
   </div>`;

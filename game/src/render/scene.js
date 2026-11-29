@@ -38,24 +38,19 @@ export function renderScene(game) {
   drawProps(ctx, world, view, 'front');
   drawLighting(ctx, world, view);
 
-  // Canvas pills: mode + route (top row, below the DOM HUD — never under the toolbar).
-  // GOALS and HEAT live ONLY in the DOM HUD (hud.js) — never duplicated on canvas.
-  const modeLabel = state.mode === 'sim' ? 'SIMULATING — SPACE to stop' : state.mode === 'build' ? 'BUILD — drag between nodes' : state.mode.toUpperCase();
-  drawPill(ctx, 12, 48, 320, 28, modeLabel, { bg: 'rgba(12,16,26,0.92)' });
-  if (world.route) {
-    drawPill(ctx, 12, 12, 260, 28, 'ROUTE: live load-path', { bg: 'rgba(12,16,26,0.92)' });
-  }
-  // Bottom-left pills, just above the slim toolbar: fix hint + flight metrics.
-  let py = ch - 80;
+  // Bottom-left: at most ONE compact pill above the slim toolbar — the fix
+  // hint wins; flight metrics only when there is no hint. No canvas pills
+  // ever sit behind the DOM HUD (V3 clutter regression).
+  const py = ch - 80;
   if (state.fixHint) {
     drawPill(ctx, 12, py, 340, 28, state.fixHint, { bg: 'rgba(12,16,26,0.92)', border: '#f0a830', color: '#ffd166' });
-    py -= 36;
-  }
-  const ft = flightTelemetry(world);
-  if (ft && (ft.flying || ft.landed)) {
-    const metric = ft.landed
-      ? `FLIGHT ${ft.range.toFixed(1)}m · APEX ${ft.apex.toFixed(1)}m · IMPACT ${ft.impact.toFixed(1)} m/s`
-      : `FLIGHT ${ft.range.toFixed(1)}m · APEX ${ft.apex.toFixed(1)}m · ${ft.speed.toFixed(1)} m/s`;
-    drawPill(ctx, 12, py, 460, 28, metric, { bg: 'rgba(12,16,26,0.92)', border: '#7ec850', color: '#bfe8a8' });
+  } else {
+    const ft = flightTelemetry(world);
+    if (ft && (ft.flying || ft.landed)) {
+      const metric = ft.landed
+        ? `FLIGHT ${ft.range.toFixed(1)}m · APEX ${ft.apex.toFixed(1)}m · IMPACT ${ft.impact.toFixed(1)} m/s`
+        : `FLIGHT ${ft.range.toFixed(1)}m · APEX ${ft.apex.toFixed(1)}m · ${ft.speed.toFixed(1)} m/s`;
+      drawPill(ctx, 12, py, 460, 28, metric, { bg: 'rgba(12,16,26,0.92)', border: '#7ec850', color: '#bfe8a8' });
+    }
   }
 }

@@ -56,6 +56,11 @@ function drawMemberShape(ctx, m, a, b, def, view) {
       ctx.strokeStyle = def.color;
       ctx.lineWidth = width;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
+      // Braided cable highlight: two offset pale strands over the core.
+      ctx.strokeStyle = 'rgba(220, 235, 245, 0.55)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(0, -0.9); ctx.lineTo(len, -0.9); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 0.9); ctx.lineTo(len, 0.9); ctx.stroke();
       // Taut tension glow: bright core line, stronger under load.
       const tg = Math.min(1, (m.stress || 0) * 1.2);
       ctx.strokeStyle = `rgba(255, 220, 130, ${0.25 + tg * 0.55})`;

@@ -119,6 +119,7 @@ export function createGame(canvas, els) {
       for (const p of world.pistons) setPistonExtend(p, ext, 0.12);
       const dir = (input.isDown('d') || input.isDown('ArrowRight') ? 1 : 0) - (input.isDown('a') || input.isDown('ArrowLeft') ? 1 : 0);
       for (const w of world.wheels) setWheelDrive(w, dir);
+      world.spent = state.spent;
       evaluateGoals(state.stageIndex, world, world.goals);
       state.goals = world.goals;
       const done = world.goals.filter((g) => g.done).length;

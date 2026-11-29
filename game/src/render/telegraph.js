@@ -63,9 +63,9 @@ export function drawFlightTrail(ctx, world, view) {
   const vx = p.vx || (p.x - p.px) * 480;
   const vy = p.vy || (p.y - p.py) * 480;
   ctx.save();
-  ctx.strokeStyle = 'rgba(126, 200, 80, 0.85)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = 'rgba(126, 200, 80, 0.95)';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([7, 6]);
   ctx.beginPath();
   const s0 = toS(x, y);
   ctx.moveTo(s0.x, s0.y);
@@ -77,5 +77,11 @@ export function drawFlightTrail(ctx, world, view) {
   }
   ctx.stroke();
   ctx.setLineDash([]);
+  // Landing marker: small ring where the arc ends.
+  const ex = x + vx * 1.2, ey = y + vy * 1.2 + 0.5 * g * 1.44;
+  const se = toS(ex, ey);
+  ctx.strokeStyle = 'rgba(126, 200, 80, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(se.x, se.y, 7, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 }

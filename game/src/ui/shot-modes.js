@@ -32,6 +32,9 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
     game.world.deliveredCount = 1;
     // Step the sim under the tremor: boulder slams the span, stress builds.
     for (let i = 0; i < 150; i++) stepWorld(game.world, 1 / 60, game.input, { onImpact: () => {} });
+    // Declutter: drop every callout the warmup sim piled up, so only the two
+    // staged callouts below ever show (V3 H2H regression).
+    game.world.fx.callouts = [];
     // Force the mid-collapse visual at the impact point (deterministic).
     const snap = stageCollapse(game.world, 200, 530);
     stageFx(game.world, snap.x, snap.y);
@@ -39,10 +42,13 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
     spawnCallout(game.world.fx, 200, 400, 'M6 TREMOR! TRUSS SNAP! +$350', '#e63946');
     // Slow-mo + fix hint + peak stress so the force feedback reads.
     state.slowMo = true;
+    state.spent = 350;
+    state.showFailureReport = false;
     const pk = peakKn(game.world);
     state.fixHint = pk ? `FIX: ADD A TRUSS BRACE — ${pk.kn.toFixed(1)} kN` : 'FIX: ADD A TRUSS BRACE';
     game.world.peakStress = maxStress(game.world.members, game.world.pistons);
     // Goals from the staged counters: delivered + budget, one member snapped.
+    game.world.spent = state.spent;
     evaluateGoals(0, game.world, game.world.goals);
     state.paused = true;
     refreshUi();
@@ -66,7 +72,9 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
   if (shot === 'victory') {
     addScore(state, 1250);
     showVictory(els, {
-      grade: 'S', feats: 4, bestRun: Math.max(state.bestRun, state.score),
+      grade: 'S', stars: 3, parBudget: 1100, spent: 880,
+      goalLines: '✓ Cart reaches East Depot · ✓ Spend &lt;= $1,100 · ✓ 0 broken beams',
+      feats: 4, bestRun: Math.max(state.bestRun, state.score),
       budgetSaved: 220, peakStress: '0.72', zeroSnap: 2, delivered: 3,
       stageBars: 'S1 ★★★ · S2 ★★☆ · S3 ★★★ · S4 ★★☆ · S5 ★☆☆ · S6 ★★★',
       eventsCleared: 2, perks: 'Ironworks Guild 2pc · Seismic Rig 3pc',

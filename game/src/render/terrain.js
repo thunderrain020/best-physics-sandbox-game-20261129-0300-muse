@@ -26,13 +26,24 @@ export function drawTerrain(ctx, world, view) {
   ctx.fillStyle = g;
   ctx.fill();
 
-  // Sunlit top bevel: a warm lit band along the ground surface.
+  // Sunlit top bevel: a warm lit band along the ground surface, plus a
+  // brighter hairline on top so the rim catches the golden-hour light.
   ctx.strokeStyle = 'rgba(240, 190, 110, 0.55)';
   ctx.lineWidth = 4;
   ctx.beginPath();
   for (let x = x0; x <= x1; x += step) {
     const gy = groundHeight(world.biome, x);
     const sy = (gy - cam.y) * cam.zoom + ch / 2;
+    const sx = (x - cam.x) * cam.zoom + cw / 2;
+    if (x === x0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 225, 160, 0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = x0; x <= x1; x += step) {
+    const gy = groundHeight(world.biome, x);
+    const sy = (gy - cam.y) * cam.zoom + ch / 2 - 2;
     const sx = (x - cam.x) * cam.zoom + cw / 2;
     if (x === x0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
   }
@@ -97,6 +108,20 @@ export function drawTerrain(ctx, world, view) {
     const sy = (gy - cam.y) * cam.zoom + ch / 2;
     const sx = (x - cam.x) * cam.zoom + cw / 2;
     ctx.beginPath(); ctx.arc(sx, sy + 3, 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Foliage shrubs: dark green tuft clusters breaking the rock line.
+  for (let x = x0 + 60; x <= x1; x += 190) {
+    const gy = groundHeight(world.biome, x);
+    if (gy > 1500) continue;
+    const sy = (gy - cam.y) * cam.zoom + ch / 2;
+    const sx = (x - cam.x) * cam.zoom + cw / 2;
+    ctx.fillStyle = 'rgba(74, 110, 58, 0.9)';
+    for (const [ox, oy, r] of [[-8, -4, 6], [0, -8, 7], [8, -4, 6]]) {
+      ctx.beginPath(); ctx.arc(sx + ox, sy + oy, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(126, 200, 80, 0.55)';
+    ctx.beginPath(); ctx.arc(sx, sy - 8, 3.5, 0, Math.PI * 2); ctx.fill();
   }
 
   // Anchor pins with bolted gusset plates.

@@ -7,7 +7,7 @@ export function drawBackdrop(ctx, world, view) {
   const g = ctx.createLinearGradient(0, 0, 0, ch);
   g.addColorStop(0, zone.sky[0]);
   g.addColorStop(0.7, zone.sky[1]);
-  g.addColorStop(1, '#3a4a60');
+  g.addColorStop(1, zone.sky[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, cw, ch);
 
@@ -69,9 +69,9 @@ export function drawBackdrop(ctx, world, view) {
   ctx.fillStyle = hg;
   ctx.fillRect(0, ch * 0.55, cw, ch * 0.2);
 
-  // Warm survey-lamp glow top-right.
+  // Warm survey-lamp glow top-right, stronger now the sky is sunlit.
   const rg = ctx.createRadialGradient(cw - 180, 90, 10, cw - 180, 90, 260);
-  rg.addColorStop(0, 'rgba(240, 168, 48, 0.28)');
+  rg.addColorStop(0, 'rgba(255, 214, 120, 0.42)');
   rg.addColorStop(1, 'rgba(240, 168, 48, 0)');
   ctx.fillStyle = rg;
   ctx.fillRect(cw - 440, 0, 440, 340);

@@ -1,8 +1,8 @@
 /* CragRig: Truss & Tremor — industrial-geological quarry blueprint theme.
    Deep slate-indigo sky, warm cedar, gunmetal steel, hazard amber, crimson stress. */
 :root {
-  --sky-0: #1e2836;
-  --sky-1: #2e3a4e;
+  --sky-0: #7a5a3a;
+  --sky-1: #d9a86a;
   --ink: #e8e2d4;
   --ink-dim: #b9b2a2;
   --cedar: #c68642;
@@ -59,6 +59,31 @@ body {
   background: rgba(0, 0, 0, 0.35); font-family: "Consolas", monospace;
 }
 .tool .cost { color: var(--brass); font-family: "Consolas", monospace; font-size: 9px; }
+.tool.locked { opacity: 0.45; cursor: default; }
+.tool.locked:hover { border-color: rgba(232, 226, 212, 0.25); }
+.tool .lock { color: var(--ink-dim); font-size: 9px; }
+/* Contract card: stage contract + stars + par, top-right below the HUD. */
+.contract { position: absolute; top: 52px; right: 12px; z-index: 5; pointer-events: none; }
+.contract-card {
+  width: 245px; background: var(--panel); border: 1px solid var(--panel-line);
+  border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.45; color: var(--ink);
+}
+.contract-card.failure { border-color: var(--crimson); }
+.cc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; }
+.cc-head b { color: var(--brass); }
+.cc-stars, .cc-grade { color: var(--amber); font-size: 13px; white-space: nowrap; }
+.cc-title { font-size: 12px; color: #ff9a9a; margin-top: 2px; }
+.cc-row { color: var(--ink-dim); margin-top: 2px; }
+.cc-row b { color: var(--ink); }
+.cc-goal { color: var(--ink-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-goal.done { color: var(--good); }
+.cc-goal span { display: inline-block; width: 14px; }
+.cc-btns { display: flex; gap: 6px; margin-top: 6px; pointer-events: auto; }
+.cc-btn {
+  border: 1px solid var(--brass); background: var(--brass); color: #1a1408;
+  border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.cc-btn.ghost { background: transparent; color: var(--ink); border-color: rgba(232, 226, 212, 0.4); }
 .modal {
   inset: 0; display: flex; align-items: center; justify-content: center;
   background: rgba(8, 6, 12, 0.55); z-index: 10;

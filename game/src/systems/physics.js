@@ -67,12 +67,16 @@ export function stepWorld(world, dt, input, effects) {
   for (const m of world.members) {
     if (!m.broken && m.stress > 1.0) {
       m.broken = true; broke++;
+      // Most recent snap, for the WHAT BROKE report: actual vs capacity kN.
+      const bf = partDef(m.part).breakForce;
+      world.lastBreak = { part: m.part, kn: m.stress * bf / 1000, limit: bf / 1000 };
       if (called < 2) { breakCallout(world, m, m.part); called++; }
     }
   }
   for (const p of world.pistons) {
     if (!p.broken && p.stress > 1.0) {
       p.broken = true; broke++;
+      world.lastBreak = { part: 'piston', kn: p.stress * 3200 / 1000, limit: 3.2 };
       if (called < 2) { breakCallout(world, p, 'piston'); called++; }
     }
   }

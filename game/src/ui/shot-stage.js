@@ -28,6 +28,12 @@ export function stageCollapse(world, x, y) {
     if (Math.hypot(mx - px, my - py) < 45) {
       m.broken = true;
       world.brokenCount += 1;
+      // Record the first snapped member for the WHAT BROKE report: actual
+      // load vs its break capacity (1.15x = clearly over the limit).
+      if (!world.lastBreak) {
+        const bf = partDef(m.part).breakForce;
+        world.lastBreak = { part: m.part, kn: Math.max(m.stress || 0, 1.15) * bf / 1000, limit: bf / 1000 };
+      }
     }
   }
   for (const n of world.nodes.values()) {
@@ -72,9 +78,11 @@ export function breakCallouts(world, x, y) {
 }
 
 // Dust + splinters + sparks + shockwave ring at a collapse point.
+// Heavier than V3: bigger dust plumes, more flying splinters, hotter sparks.
 export function stageFx(world, x, y) {
-  spawnDust(world.fx, x, y, 18);
-  spawnSplinters(world.fx, x, y, 14);
-  spawnSparks(world.fx, x, y, 16, '#ffd23e');
+  spawnDust(world.fx, x, y, 28);
+  spawnSplinters(world.fx, x, y, 22);
+  spawnSparks(world.fx, x, y, 24, '#ffd23e');
+  spawnSparks(world.fx, x, y, 10, '#e63946');
   spawnRing(world.fx, x, y, '#e63946');
 }

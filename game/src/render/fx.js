@@ -45,6 +45,9 @@ export function spawnRing(fx, x, y, color) {
 }
 
 export function spawnCallout(fx, x, y, text, color) {
+  // Max 2 callouts on screen at once: the oldest drops so a collapse never
+  // piles overlapping banners over the scene (V3 H2H regression).
+  if (fx.callouts.length >= 2) fx.callouts.shift();
   fx.callouts.push({ x, y, text, color: color || '#f0a830', life: 1.6, age: 0 });
 }
 

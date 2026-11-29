@@ -12,6 +12,7 @@ import { createCharge } from '../entities/charge.js';
 
 function finish(game, state, refreshUi, stageIndex) {
   game.world.peakStress = maxStress(game.world.members, game.world.pistons);
+  game.world.spent = state.spent;
   evaluateGoals(stageIndex, game.world, game.world.goals);
   state.paused = true;
   refreshUi();
@@ -34,6 +35,8 @@ export function shotCatapult(game, state, refreshUi) {
   setMode(state, 'sim');
   addScore(state, 420);
   setHeat(state, 42);
+  state.spent = 380;
+  state.showFailureReport = false;
   game.world.deliveredCount = 1;
   // Load the catapult arm so its kN badges read (no sim steps: the boulder
   // is staged, and stepping would fling it off-screen).
@@ -44,9 +47,10 @@ export function shotCatapult(game, state, refreshUi) {
     if (mx > -230 && mx < -50 && my > 440 && my < 590) m.stress = Math.max(m.stress || 0, 0.62);
   }
   // Range already past the 550 px goal, but the boulder is still airborne.
+  // Flight metrics read from the bottom-left pill (live telemetry), not a
+  // second callout, so the arc stays clean.
   game.world.bestRange = 580;
   game.world.boulderDelivered = false;
-  spawnCallout(game.world.fx, 240, 280, 'FLIGHT 12.5m · APEX 5.3m', '#7ec850');
   finish(game, state, refreshUi, 2);
   return 'catapult';
 }
@@ -64,6 +68,8 @@ export function shotQuake(game, state, refreshUi) {
   setMode(state, 'sim');
   addScore(state, 610);
   setHeat(state, 74);
+  state.spent = 520;
+  state.showFailureReport = false;
   game.world.deliveredCount = 1;
   const snap = stageCollapse(game.world, 0, 380);
   stageFx(game.world, snap.x, snap.y);
@@ -100,6 +106,10 @@ export function shotDemo(game, state, refreshUi) {
   setMode(state, 'sim');
   addScore(state, 780);
   setHeat(state, 58);
+  state.spent = 640;
+  // Demo shows the compact WHAT BROKE / graded-contract report card in the
+  // top-right corner, over the live breach — the failure + fix loop in-frame.
+  state.showFailureReport = true;
   game.world.deliveredCount = 2;
   // 10 steps: ball reaches the deck, debris starts into the breach.
   for (let i = 0; i < 10; i++) stepWorld(game.world, 1 / 60, game.input, { onImpact: () => {} });
