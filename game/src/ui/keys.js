@@ -21,6 +21,8 @@ export function wireKeyboard(game, els, refreshUi, showTitleScreen, toggleSim) {
     else if (k === 'v') { toggleSlowMo(state); refreshUi(); showToast(els, state.slowMo ? 'Slow motion ON (0.25x)' : 'Slow motion OFF'); }
     else if (k === 'x') { state.showStress = !state.showStress; game.world.showStress = state.showStress; refreshUi(); showToast(els, state.showStress ? 'Stress labels ON' : 'Stress labels OFF'); }
     else if (k === 'p') { togglePause(state); }
+    else if (k === 'b' && state.showFailureReport) { game.loadStage(state.stageIndex); state.showFailureReport = false; refreshUi(); showToast(els, 'Improving build — ghost badge marks the failed beam'); }
+    else if (k === 'c') { state.showContract = !state.showContract; refreshUi(); }
     else if (k === 'm') { setMuted(!isMuted()); showToast(els, isMuted() ? 'Muted' : 'Sound on'); }
     else if (k === 'Escape') { showTitleScreen(); }
     else if (PART_HOTKEYS[k]) {

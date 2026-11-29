@@ -49,7 +49,7 @@ export function stageCollapse(world, x, y) {
       // over the limit), sim time, and break point (Crash Cam target).
       if (!world.lastBreak) {
         const bf = partDef(m.part).breakForce;
-        world.lastBreak = { part: m.part, kn: Math.max(m.stress || 0, 1.15) * bf / 1000, limit: bf / 1000,
+        world.lastBreak = { part: m.part, kn: Math.max(m.stress || 0, 1.15) * bf / 1000 * 60, limit: bf / 1000 * 60,
           label: memberLabel(world, m), at: world.time, x: mx, y: my };
       }
     }
@@ -84,16 +84,17 @@ export function peakKn(world) {
   }
   if (!best) return null;
   const bf = best.part === 'piston' ? 3200 : partDef(best.part).breakForce;
-  return { stress: bestS, kn: bestS * bf / 1000, part: best.part };
+  return { stress: bestS, kn: bestS * bf / 1000 * 60, part: best.part };
 }
 
-// One CRACK! / SNAP! callout at the break point, labelled with the load in kN.
-// A single callout, offset right so it never overlaps the beacon / big label.
+// One CRACK! / FRACTURE! / SNAP! callout at the break point, labelled with
+// the load in realistic kN. A single callout, offset right so it never
+// overlaps the beacon / big label.
 export function breakCallouts(world, x, y) {
   const pk = peakKn(world);
   const kn = pk ? pk.kn.toFixed(1) : '1.9';
-  const word = pk && pk.stress > 1.4 ? 'SNAP!' : 'CRACK!';
-  spawnCallout(world.fx, x + 140, y - 70, `${word} ${kn} kN`, '#e63946');
+  const word = pk && pk.stress > 1.4 ? 'SNAP!' : pk && pk.stress > 0.9 ? 'FRACTURE!' : 'CRACK!';
+  spawnCallout(world.fx, x + 140, y - 70, `${word} ${kn} kN`, '#e879f9');
 }
 
 export function stageFx(world, x, y) {

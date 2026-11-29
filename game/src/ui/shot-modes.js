@@ -7,6 +7,7 @@ import { hideModal } from './title-screen.js';
 import { stepWorld } from '../systems/physics.js';
 import { evaluateGoals } from '../systems/goals.js';
 import { maxStress } from '../systems/stress.js';
+import { spawnRing, spawnThrust } from '../render/fx.js';
 import { stageCollapse, peakKn, breakCallouts, stageFx } from './shot-stage.js';
 import { shotCatapult, shotQuake, shotDemo } from './shot-live.js';
 
@@ -21,9 +22,11 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
     game.world.tremor.phase = 1.2;
     const cart = game.spawnPayload('cart', -120, 530);
     cart.px = cart.x - 3.5;
-    // Rocket buggy crossing behind the ore cart, thruster lit.
-    const buggy = game.spawnPayload('thrust', -260, 530);
+    // Rocket Rover airborne mid-leap over the trestle, thruster lit (V7).
+    const buggy = game.spawnPayload('thrust', -140, 400);
     buggy.px = buggy.x - 2;
+    buggy.py = buggy.y + 1;
+    spawnThrust(game.world.fx, -140, 405, 10);
     // Boulder dropped from high so it slams the center span mid-flight.
     const boulder = game.spawnPayload('boulder', 200, 60);
     boulder.px = boulder.x - 1;
@@ -41,6 +44,11 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
     // Force the mid-collapse visual at the impact point (deterministic).
     const snap = stageCollapse(game.world, 200, 530);
     stageFx(game.world, snap.x, snap.y);
+    // Cascade banner: 5 snaps on RAMP DECK #2 at 125% load (V7 Detail #8).
+    game.world.cascade = { deck: 'RAMP DECK #2', pct: 125 };
+    game.world.snapCount = 5;
+    spawnRing(game.world.fx, snap.x, snap.y, '#22d3ee');
+    spawnRing(game.world.fx, snap.x, snap.y, '#e879f9');
     // ONE crisp snap callout only (breakCallouts) — the M6 banner is gone:
     // the tremor now reads as the HUD pill + seismic border pulse (V5).
     breakCallouts(game.world, snap.x, snap.y);
@@ -48,7 +56,7 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
     state.slowMo = true;
     state.spent = 350;
     state.showFailureReport = false;
-    state.fixHint = 'SALVAGE TIP: Brace Pin #2 — 78 kN > 45 kN hold';
+    state.fixHint = 'SALVAGE TIP: Brace Pin #2 — 84 kN > 54 kN hold';
     game.world.peakStress = maxStress(game.world.members, game.world.pistons);
     // Goals from the staged counters: delivered + budget, one member snapped.
     game.world.spent = state.spent;

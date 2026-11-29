@@ -1,4 +1,4 @@
-// Game orchestrator: modes, build interaction, sim loop, win/lose, shots.
+// Game orchestrator.
 import { createState, setMode, setHeat, addScore } from './state.js';
 import { centerOn } from './camera.js';
 import { createInput } from './input.js';
@@ -30,6 +30,10 @@ export function createGame(canvas, els) {
   const game = { state, world, input, els, canvas };
 
   game.loadStage = (index, difficulty) => {
+    // Retry (same stage) after a failure keeps the ghost of the last break
+    // so the build screen shows exactly which beam to fix (V7 Detail #4).
+    const retry = index === state.stageIndex;
+    const ghost = retry && world.lastBreak ? { ...world.lastBreak } : null;
     state.stageIndex = index;
     if (difficulty) state.difficulty = difficulty;
     state.attempts = (state.attempts || 0) + 1;
@@ -39,6 +43,7 @@ export function createGame(canvas, els) {
     state.score = 0;
     state.heat = 0;
     world = createWorld(biome, state.seed + index * 101);
+    if (ghost) world.ghostBreak = ghost;
     buildStarter(world, biome.starter || 'bridge');
     state.goals = world.goals;
     centerOn(world.cam, 200, 480);
@@ -91,6 +96,8 @@ export function createGame(canvas, els) {
   game.update = (dt) => {
     state.time += dt;
     const slow = state.slowMo ? 0.25 : 1;
+    // Slow-mo reserve (V7).
+    state.slowMoReserve = Math.min(100, Math.max(0, state.slowMoReserve + (state.slowMo ? -dt * 6 : dt * 3)));
     if (state.mode === 'sim' && !state.paused) {
       const broke = stepWorld(world, dt * slow, input, {
         onImpact: (p, imp) => {
@@ -101,7 +108,6 @@ export function createGame(canvas, els) {
       if (broke > 0) { play('snap'); world.snapCount = (world.snapCount || 0) + broke; }
       updateTremor(world.tremor, dt * slow);
       world.simTime = (world.simTime || 0) + dt * slow;
-      // Joint-load history for the diagnostic sparkline (cap 48 frames).
       world.loadHistory.push(maxStress(world.members, world.pistons));
       if (world.loadHistory.length > 48) world.loadHistory.shift();
       const ext = input.isDown('w') || input.isDown('ArrowUp') ? 1.55 : input.isDown('s') || input.isDown('ArrowDown') ? 0.6 : 1.0;

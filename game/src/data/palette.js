@@ -16,6 +16,8 @@ export const PALETTE = {
   steelLight: '#a8b8cc',
   amber: '#f0a830',
   amberDark: '#b97a14',
+  cyan: '#22d3ee',
+  magenta: '#e879f9',
   crimson: '#e63946',
   crimsonDark: '#9e1f2a',
   brass: '#d9a441',

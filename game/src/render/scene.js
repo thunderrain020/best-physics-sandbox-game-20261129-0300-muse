@@ -10,7 +10,7 @@ import { drawRoute, drawAimGuide, drawFlightTrail } from './telegraph.js';
 import { drawTargets } from './targets.js';
 import { drawStressLabels, drawHoverLoad, drawForceArrows } from './stress-labels.js';
 import { drawLighting, drawContactShadows, shakeOffset } from './lighting.js';
-import { drawPill } from '../ui/pills.js';
+import { drawPill, drawForceProbe } from '../ui/pills.js';
 import { flightTelemetry } from '../systems/flight.js';
 
 export function renderScene(game) {
@@ -36,11 +36,11 @@ export function renderScene(game) {
   drawStressLabels(ctx, world, cam);
   drawForceArrows(ctx, world, cam);
   drawHoverLoad(ctx, world, cam);
+  if (world.showProbe) drawForceProbe(ctx, world, cw, ch);
   drawProps(ctx, world, view, 'front');
   drawLighting(ctx, world, view);
 
-  // Seismic border pulse while a tremor is live: the quake reads as a
-  // screen-edge tremor, not a floating mid-screen banner (V5 declutter).
+  // Seismic border pulse (V5).
   if (world.tremor && world.tremor.active) {
     const a = 0.22 + 0.14 * Math.sin(state.time * 6);
     ctx.save();
@@ -51,27 +51,28 @@ export function renderScene(game) {
     ctx.restore();
   }
 
-  // Crash Cam inset (failure report only): a zoomed re-render of the first
-  // failed joint, bottom-right above the toolbar.
+  // Crash Cam inset (failure report only): bottom-left above the toolbar
+  // (the DOM report card owns the top-right corner).
   if (state.showFailureReport && world.lastBreak && world.lastBreak.x !== undefined) {
     drawCrashCam(ctx, world, cw, ch);
   }
 
-  // SNAP counter: bold slow-mo snap tally, top-centre (demo: SNAP x21).
+  // SNAP counter (demo: SNAP x21; cover: CASCADE SNAP x5).
   if ((world.snapCount || 0) > 0) {
-    drawPill(ctx, (cw - 220) / 2, 10, 220, 28, `SNAP x${world.snapCount} · 0.25x`, { bg: 'rgba(12,16,26,0.92)', border: '#e63946', color: '#ff6b6b' });
+    const snapText = world.cascade
+      ? `CASCADE SNAP x${world.snapCount} · ${world.cascade.deck} ${world.cascade.pct}%`
+      : `SNAP x${world.snapCount} · 0.25x`;
+    drawPill(ctx, (cw - 300) / 2, 10, 300, 28, snapText, { bg: 'rgba(12,16,26,0.92)', border: '#e63946', color: '#ff6b6b' });
   }
 
-  // Winch tension + surge warning pill, below the HUD on the left.
+  // Winch pill.
   if ((world.winchTension || 0) > 0) {
     const wt = world.surge ? `WINCH ${world.winchTension}% TENSION · SURGE WARNING!` : `WINCH ${world.winchTension}% TENSION`;
     drawPill(ctx, 12, 46, 340, 26, wt, { bg: 'rgba(12,16,26,0.92)', border: '#f0a830', color: '#ffd166' });
   }
 
-  // Bottom-left: at most ONE compact pill above the slim toolbar — the fix
-  // hint wins; flight metrics only when there is no hint. No canvas pills
-  // ever sit behind the DOM HUD (V3 clutter regression).
-  const py = ch - 134;
+  // Bottom-left: one compact pill (fix hint wins).
+  const py = ch - 84;
   if (state.fixHint) {
     drawPill(ctx, 12, py, 340, 28, state.fixHint, { bg: 'rgba(12,16,26,0.92)', border: '#f0a830', color: '#ffd166' });
   } else {
@@ -87,7 +88,7 @@ export function renderScene(game) {
 
 function drawCrashCam(ctx, world, cw, ch) {
   const lb = world.lastBreak;
-  const iw = 220, ih = 140, ix = cw - iw - 12, iy = ch - ih - 108;
+  const iw = 220, ih = 140, ix = 12, iy = ch - ih - 108;
   ctx.save();
   ctx.fillStyle = 'rgba(12, 16, 26, 0.94)';
   ctx.fillRect(ix, iy, iw, ih);
@@ -98,9 +99,10 @@ function drawCrashCam(ctx, world, cw, ch) {
   ctx.font = 'bold 11px "Consolas", monospace';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(`CRASH CAM · ${lb.label || 'FIRST BREAK'}`, ix + 8, iy + 12);
-  // Zoomed viewport on the break point, clipped to the inset. Zoom 1.0 so
-  // the wreckage around the snap stays in frame; broken members draw as
-  // dashed dark-red wreckage (drawMembers skips them).
+  // Zoomed viewport on the break point, clipped to the inset. Zoom 0.5
+  // centred just below the break so the fallen wreckage stays in frame;
+  // broken members draw as dashed dark-red wreckage (drawMembers skips them).
+  const zx = 0.5, zy = lb.y + 40;
   ctx.save();
   ctx.beginPath();
   ctx.rect(ix + 4, iy + 22, iw - 8, ih - 26);
@@ -108,7 +110,7 @@ function drawCrashCam(ctx, world, cw, ch) {
   ctx.fillStyle = '#241a10';
   ctx.fillRect(ix + 4, iy + 22, iw - 8, ih - 26);
   ctx.translate(ix + 4, iy + 22);
-  drawMembers(ctx, world, { cam: { x: lb.x, y: lb.y, zoom: 1.0 }, cw: iw - 8, ch: ih - 26 });
+  drawMembers(ctx, world, { cam: { x: lb.x, y: zy, zoom: zx }, cw: iw - 8, ch: ih - 26 });
   ctx.strokeStyle = 'rgba(230, 57, 70, 0.8)';
   ctx.lineWidth = 2;
   ctx.setLineDash([5, 4]);
@@ -117,15 +119,15 @@ function drawCrashCam(ctx, world, cw, ch) {
     const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
     if (!a || !b) continue;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    if (Math.hypot(mx - lb.x, my - lb.y) > 160) continue;
-    const sa = { x: (a.x - lb.x) + (iw - 8) / 2, y: (a.y - lb.y) + (ih - 26) / 2 };
-    const sb = { x: (b.x - lb.x) + (iw - 8) / 2, y: (b.y - lb.y) + (ih - 26) / 2 };
+    if (Math.hypot(mx - lb.x, my - lb.y) > 220) continue;
+    const sa = { x: (a.x - lb.x) * zx + (iw - 8) / 2, y: (a.y - zy) * zx + (ih - 26) / 2 };
+    const sb = { x: (b.x - lb.x) * zx + (iw - 8) / 2, y: (b.y - zy) * zx + (ih - 26) / 2 };
     ctx.beginPath(); ctx.moveTo(sa.x, sa.y); ctx.lineTo(sb.x, sb.y); ctx.stroke();
   }
   ctx.setLineDash([]);
   ctx.restore();
-  // Crosshair + ring on the exact break point (inset centre).
-  const cx = ix + iw / 2, cy = iy + 22 + (ih - 26) / 2;
+  // Crosshair + ring on the exact break point.
+  const cx = ix + (iw - 8) / 2 + 4, cy = iy + 22 + (lb.y - zy) * zx + (ih - 26) / 2;
   ctx.strokeStyle = '#e63946';
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();

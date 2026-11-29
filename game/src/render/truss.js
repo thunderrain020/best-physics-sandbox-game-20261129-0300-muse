@@ -1,6 +1,7 @@
 // Truss / member rendering: textured beams, cables, pistons, springs, stress heat.
 import { partDef } from '../data/parts.js';
 import { stressColor } from '../systems/stress.js';
+import { drawGhostBadge } from './ghost.js';
 
 function toScreen(cam, x, y, cw, ch) {
   return { x: (x - cam.x) * cam.zoom + cw / 2, y: (y - cam.y) * cam.zoom + ch / 2 };
@@ -33,6 +34,7 @@ export function drawMembers(ctx, world, view) {
     ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#8a6a24'; ctx.lineWidth = 1.5; ctx.stroke();
   }
+  drawGhostBadge(ctx, world, view);
 }
 
 function drawMemberShape(ctx, m, a, b, def, view) {
@@ -45,7 +47,7 @@ function drawMemberShape(ctx, m, a, b, def, view) {
   ctx.rotate(ang);
   if (m.kind === 'cable') {
     if (m.slack) {
-      // Slack catenary curve.
+      // Slack catenary.
       ctx.strokeStyle = def.color;
       ctx.lineWidth = width;
       ctx.beginPath();
@@ -56,12 +58,11 @@ function drawMemberShape(ctx, m, a, b, def, view) {
       ctx.strokeStyle = def.color;
       ctx.lineWidth = width;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
-      // Braided cable highlight.
       ctx.strokeStyle = 'rgba(220, 235, 245, 0.55)';
       ctx.lineWidth = 0.9;
       ctx.beginPath(); ctx.moveTo(0, -0.9); ctx.lineTo(len, -0.9); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, 0.9); ctx.lineTo(len, 0.9); ctx.stroke();
-      // Taut tension glow.
+      // Taut glow.
       const tg = Math.min(1, (m.stress || 0) * 1.2);
       ctx.strokeStyle = `rgba(255, 220, 130, ${0.25 + tg * 0.55})`;
       ctx.lineWidth = 1.2;
@@ -92,7 +93,7 @@ function drawMemberShape(ctx, m, a, b, def, view) {
       ctx.fillRect(0, -0.75, len, 1.5);
       ctx.fillStyle = 'rgba(255,255,255,0.14)';
       ctx.fillRect(0, width / 2 - 3, len, 1.5);
-      // Rivets + I-beam flange end-plates.
+      // Rivets + end-plates.
       ctx.fillStyle = '#3a4550';
       ctx.fillRect(0, -width / 2 - 1, 3, width + 2);
       ctx.fillRect(len - 3, -width / 2 - 1, 3, width + 2);
@@ -122,8 +123,7 @@ function drawMemberShape(ctx, m, a, b, def, view) {
   }
   ctx.restore();
 
-  // Stress heat overlay. Members at >= 0.9 pulse crimson pre-snap so the
-  // failure reads before it happens, not only after.
+  // Stress heat overlay (cyan-amber-magenta, V7).
   const sc = stressColor(m.stress || 0);
   if (sc) {
     const pulse = (m.stress || 0) >= 0.9 ? 0.6 + 0.4 * Math.sin((view.time || 0) * 8) : 1;

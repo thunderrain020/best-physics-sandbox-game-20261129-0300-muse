@@ -1,5 +1,5 @@
-// Stratified quarry terrain: stepped cuts, rubble talus, textured debris,
-// strata bands, bedrock hatching, mineral veins, moss ledges.
+// Stratified quarry terrain: stepped cuts, rubble talus, strata bands,
+// bedrock hatching, mineral veins, moss ledges, masonry piers.
 import { groundHeight } from '../data/biomes.js';
 import { zonePalette } from '../data/palette.js';
 
@@ -9,13 +9,17 @@ export function drawTerrain(ctx, world, view) {
   const x0 = cam.x - cw / 2 / cam.zoom - 60;
   const x1 = cam.x + cw / 2 / cam.zoom + 60;
   const step = 8;
-  // Surface point: world x + height offset -> screen coords.
   const surf = (x, dy) => {
     const gy = groundHeight(world.biome, x) + (dy || 0);
     return [(x - cam.x) * cam.zoom + cw / 2, (gy - cam.y) * cam.zoom + ch / 2];
   };
 
   ctx.save();
+  // Drafting-grid sky (V7).
+  ctx.strokeStyle = 'rgba(232, 226, 212, 0.05)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx <= cw; gx += 64) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, ch * 0.55); ctx.stroke(); }
+  for (let gy = 0; gy <= ch * 0.55; gy += 64) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(cw, gy); ctx.stroke(); }
   // Main rock body.
   ctx.beginPath();
   ctx.moveTo(x0, ch + 200);
@@ -31,7 +35,6 @@ export function drawTerrain(ctx, world, view) {
   ctx.fillStyle = g;
   ctx.fill();
 
-  // Sunlit top bevel + brighter hairline on the rim.
   const trace = (dy, color, width) => {
     ctx.strokeStyle = color; ctx.lineWidth = width;
     ctx.beginPath();
@@ -43,23 +46,22 @@ export function drawTerrain(ctx, world, view) {
   };
   trace(0, 'rgba(240, 190, 110, 0.55)', 4);
   trace(-2, 'rgba(255, 225, 160, 0.75)', 1.5);
-  // Sedimentary strata lines.
   for (let b = 0; b < 4; b++) trace(26 + b * 34, 'rgba(232, 226, 212, 0.14)', 1.5);
 
-  // Diagonal bedrock hatching + cracks.
+  // Bedrock hatching + cracks.
   ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1.5;
   for (let x = x0; x <= x1; x += 46) {
     const [sx, sy] = surf(x, 0);
     ctx.beginPath(); ctx.moveTo(sx, sy + 14); ctx.lineTo(sx + 18, sy + 34); ctx.stroke();
   }
-  // Mineral veins (copper/amber).
+  // Mineral veins.
   ctx.strokeStyle = 'rgba(217, 164, 65, 0.35)'; ctx.lineWidth = 2;
   for (let x = x0 + 20; x <= x1; x += 130) {
     const [sx, sy] = surf(x, 0);
     ctx.beginPath(); ctx.moveTo(sx, sy + 22); ctx.lineTo(sx + 26, sy + 52); ctx.lineTo(sx + 18, sy + 78); ctx.stroke();
   }
 
-  // Stepped quarry cuts: vertical faces + flat benches along the surface.
+  // Stepped quarry cuts.
   for (let x = x0 + 40; x <= x1; x += 110) {
     const [sx, sy] = surf(x, 0);
     if (groundHeight(world.biome, x) > 1500) continue;
@@ -69,7 +71,7 @@ export function drawTerrain(ctx, world, view) {
     ctx.fillRect(sx, sy - 6, 46, 2);
   }
 
-  // Rubble talus: piled angular rocks at the cliff base.
+  // Rubble talus.
   for (let x = x0 + 70; x <= x1; x += 150) {
     const [sx, sy] = surf(x, 0);
     if (groundHeight(world.biome, x) > 1500) continue;
@@ -81,7 +83,7 @@ export function drawTerrain(ctx, world, view) {
     }
   }
 
-  // Textured debris chunks half-buried near the surface.
+  // Debris chunks half-buried near the surface.
   ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.5;
   for (let x = x0 + 100; x <= x1; x += 210) {
     const [sx, sy] = surf(x, 0);
@@ -92,7 +94,7 @@ export function drawTerrain(ctx, world, view) {
     ctx.fill(); ctx.stroke();
   }
 
-  // Grass / gravel lip: tufts + gravel dots along the surface.
+  // Grass / gravel lip.
   ctx.strokeStyle = '#6a8a4a'; ctx.lineWidth = 2.5;
   for (let x = x0; x <= x1; x += 14) {
     const [sx, sy] = surf(x, 0);
@@ -105,7 +107,7 @@ export function drawTerrain(ctx, world, view) {
     ctx.beginPath(); ctx.arc(sx, sy + 3, 1.6, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Moss ledges: green patches clinging to the rock face below the lip.
+  // Moss ledges.
   for (let x = x0 + 30; x <= x1; x += 96) {
     const [sx, sy] = surf(x, 0);
     const wob = ((x * 13) % 17) - 8;
@@ -117,7 +119,20 @@ export function drawTerrain(ctx, world, view) {
     ctx.beginPath(); ctx.arc(sx + 4 + wob, sy + 30, 5, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Anchor pins with bolted gusset plates.
+  // Riveted masonry piers (V7).
+  for (let x = x0 + 120; x <= x1; x += 420) {
+    const [sx, sy] = surf(x, 0);
+    if (groundHeight(world.biome, x) > 1500) continue;
+    ctx.fillStyle = '#7a5a44';
+    ctx.fillRect(sx - 16, sy - 44, 32, 44);
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 1;
+    for (let r = 0; r < 4; r++) { ctx.beginPath(); ctx.moveTo(sx - 16, sy - 33 + r * 11); ctx.lineTo(sx + 16, sy - 33 + r * 11); ctx.stroke(); }
+    ctx.fillStyle = '#d9a441';
+    for (const [bx, by] of [[-10, -38], [10, -38], [-10, -6], [10, -6]]) { ctx.beginPath(); ctx.arc(sx + bx, sy + by, 2, 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  // Anchor pins.
   for (const a of world.biome.anchors || []) {
     const sx = (a.x - cam.x) * cam.zoom + cw / 2;
     const sy = (a.y - cam.y) * cam.zoom + ch / 2;

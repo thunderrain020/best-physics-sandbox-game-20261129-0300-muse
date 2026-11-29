@@ -1,20 +1,16 @@
-// Bottom build & spawn toolbar (DOM): three slim rows with breathing room.
-// Row 1: the FULL 14-part palette, categorized, every part priced — locked
-// parts show dimmed with their unlock stage so the palette never looks small.
-// Row 2: throwable / spawn tools — Boulder, Crate, Grab + the vehicle set
-// (Balloon, Ram, Winch, Thrust) and the rest of the payloads.
-// Row 3: sim actions + Rewind/Step/Replay transport + Grid / Blueprint /
-// Force View toggles. Action buttons carry no key badge so the rows fit
-// one 1280px screen.
+// Bottom toolbar (DOM, V7): ONE tidy row — the full 14-part palette,
+// categorized, every part priced. Throwables / vehicles / transport /
+// view toggles live in a hidden SPAWN strip (toggle in the action pill),
+// so the live canvas stays >= 80% unobstructed. A compact bottom-right
+// action pill (Sim / Slow-mo / Quake / Blast / Reset / Spawn) sits above
+// the toolbar; it is the third corner pill.
 import { PARTS, PAYLOADS, PART_KEY_FOR, PART_SHORT, PAYLOAD_SHORT, unlockedParts } from '../data/parts.js';
 
-// Category groups for the 14-part palette (V5: never look like a tiny set).
 const PART_GROUPS = [
   { label: 'STRUCTURE', ids: ['timber', 'steel', 'truss', 'shield', 'bearing'] },
   { label: 'TENSION', ids: ['cable', 'spring', 'bumper', 'clamp'] },
   { label: 'MACHINE', ids: ['piston', 'wheel', 'charge', 'bolt', 'counterweight'] },
 ];
-// Throwables first (the interactive test tools), then the vehicle set.
 const THROWABLES = ['boulder', 'crate'];
 const VEHICLES = ['balloon', 'ram', 'winch', 'thrust'];
 const HAULERS = ['cart', 'ball', 'barrel', 'rig'];
@@ -23,9 +19,9 @@ export function renderToolbar(state, world, els, callbacks) {
   const bar = els.toolbar;
   if (!bar) return;
   bar.innerHTML = '';
-  const row = () => {
+  const row = (cls) => {
     const r = document.createElement('div');
-    r.className = 'trow';
+    r.className = 'trow' + (cls ? ' ' + cls : '');
     bar.appendChild(r);
     return r;
   };
@@ -54,7 +50,6 @@ export function renderToolbar(state, world, els, callbacks) {
   };
 
   const unlocked = unlockedParts(state.stageIndex);
-  // First stage that unlocks a part (for the dimmed "S2" tag on locked parts).
   const unlockStage = (id) => {
     for (let i = 0; i <= 5; i++) if (unlockedParts(i).includes(id)) return i + 1;
     return 6;
@@ -71,50 +66,59 @@ export function renderToolbar(state, world, els, callbacks) {
         () => callbacks.selectPart(id), isLocked ? unlockStage(id) : 0);
     }
   }
-  // Row 2: throwable / spawn tools — Grab throws a boulder where you click.
-  const r2 = row();
-  cat(r2, 'THROW');
-  for (const id of THROWABLES) {
-    mk(r2, PAYLOAD_SHORT[id] || PAYLOADS[id].name, '', null,
-      state.selectedTool === 'spawn' && state.selectedSpawn === id,
-      () => callbacks.selectSpawn(id));
+  // Spawn strip (hidden by default): throwables, vehicles, haulers,
+  // transport and view toggles — everything the old rows 2-3 held.
+  if (state.showSpawn) {
+    const r2 = row('spawn');
+    cat(r2, 'THROW');
+    for (const id of THROWABLES) {
+      mk(r2, PAYLOAD_SHORT[id] || PAYLOADS[id].name, '', null,
+        state.selectedTool === 'spawn' && state.selectedSpawn === id,
+        () => callbacks.selectSpawn(id));
+    }
+    mk(r2, 'Grab', '', null, state.selectedTool === 'grab', () => {
+      state.selectedTool = 'grab';
+      state.selectedPart = null;
+      state.selectedSpawn = null;
+      renderToolbar(state, world, els, callbacks);
+    });
+    sep(r2);
+    cat(r2, 'VEHICLES');
+    for (const id of VEHICLES) {
+      mk(r2, PAYLOAD_SHORT[id] || PAYLOADS[id].name, '', null,
+        state.selectedTool === 'spawn' && state.selectedSpawn === id,
+        () => callbacks.selectSpawn(id));
+    }
+    sep(r2);
+    cat(r2, 'HAUL');
+    for (const id of HAULERS) {
+      mk(r2, PAYLOAD_SHORT[id] || PAYLOADS[id].name, '', null,
+        state.selectedTool === 'spawn' && state.selectedSpawn === id,
+        () => callbacks.selectSpawn(id));
+    }
+    sep(r2);
+    mk(r2, 'Undo', '', null, false, () => callbacks.undo());
+    mk(r2, 'Redo', '', null, false, () => callbacks.redo());
+    mk(r2, '⏮ Rewind', '', null, false, () => callbacks.rewind());
+    mk(r2, 'Step ▶', '', null, false, () => callbacks.stepOnce());
+    mk(r2, '↻ Replay', '', null, false, () => callbacks.replay());
+    sep(r2);
+    mk(r2, 'Grid', '', null, !!state.gridSnap, () => callbacks.toggleGrid());
+    mk(r2, 'Blueprint', '', null, !!state.blueprint, () => callbacks.toggleBlueprint());
+    mk(r2, 'Force', '', null, !!state.showForces, () => callbacks.toggleForces());
+    mk(r2, 'Stress', '', null, !!state.showStress, () => callbacks.toggleStress());
   }
-  mk(r2, 'Grab', '', null, state.selectedTool === 'grab', () => {
-    state.selectedTool = 'grab';
-    state.selectedPart = null;
-    state.selectedSpawn = null;
+  // Bottom-right action pill: Sim / slow-mo / Quake / Blast / Reset / Spawn.
+  const pill = document.createElement('div');
+  pill.className = 'actions-pill';
+  bar.appendChild(pill);
+  mk(pill, state.mode === 'sim' ? '■ Build' : '▶ Sim', '', null, state.mode === 'sim', () => callbacks.toggleSim());
+  mk(pill, '0.25x Slow', '', null, !!state.slowMo, () => callbacks.toggleSlowMo());
+  mk(pill, 'Quake', '', null, false, () => callbacks.quake());
+  mk(pill, 'Blast', '', null, false, () => callbacks.detonate());
+  mk(pill, 'Reset', '', null, false, () => callbacks.resetSim());
+  mk(pill, state.showSpawn ? 'Spawn ▴' : 'Spawn ▾', '', null, !!state.showSpawn, () => {
+    state.showSpawn = !state.showSpawn;
     renderToolbar(state, world, els, callbacks);
   });
-  sep(r2);
-  cat(r2, 'VEHICLES');
-  for (const id of VEHICLES) {
-    mk(r2, PAYLOAD_SHORT[id] || PAYLOADS[id].name, '', null,
-      state.selectedTool === 'spawn' && state.selectedSpawn === id,
-      () => callbacks.selectSpawn(id));
-  }
-  sep(r2);
-  cat(r2, 'HAUL');
-  for (const id of HAULERS) {
-    mk(r2, PAYLOAD_SHORT[id] || PAYLOADS[id].name, '', null,
-      state.selectedTool === 'spawn' && state.selectedSpawn === id,
-      () => callbacks.selectSpawn(id));
-  }
-  // Row 3: sim actions + transport + view toggles.
-  const r3 = row();
-  mk(r3, 'Sim', '', null, state.mode === 'sim', () => callbacks.toggleSim());
-  mk(r3, 'Reset', '', null, false, () => callbacks.resetSim());
-  mk(r3, 'Quake', '', null, false, () => callbacks.quake());
-  mk(r3, 'Blast', '', null, false, () => callbacks.detonate());
-  mk(r3, 'Slow', '', null, !!state.slowMo, () => callbacks.toggleSlowMo());
-  mk(r3, 'Stress', '', null, !!state.showStress, () => callbacks.toggleStress());
-  mk(r3, 'Undo', '', null, false, () => callbacks.undo());
-  mk(r3, 'Redo', '', null, false, () => callbacks.redo());
-  sep(r3);
-  mk(r3, '⏮ Rewind', '', null, false, () => callbacks.rewind());
-  mk(r3, 'Step ▶', '', null, false, () => callbacks.stepOnce());
-  mk(r3, '↻ Replay', '', null, false, () => callbacks.replay());
-  sep(r3);
-  mk(r3, 'Grid', '', null, !!state.gridSnap, () => callbacks.toggleGrid());
-  mk(r3, 'Blueprint', '', null, !!state.blueprint, () => callbacks.toggleBlueprint());
-  mk(r3, 'Force', '', null, !!state.showForces, () => callbacks.toggleForces());
 }

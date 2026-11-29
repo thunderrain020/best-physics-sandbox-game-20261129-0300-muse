@@ -1,4 +1,12 @@
 // End-of-run victory & telemetry summary (DOM modal).
+
+function fixLine(lb) {
+  if (!lb || !lb.label) return '';
+  const n = (lb.label.match(/#(\d+)/) || [])[1] || '';
+  const up = lb.part === 'steel' ? ['TRUSS', 40] : ['STEEL', 50];
+  return `FIX: Swap #${n} to ${up[0]} (+$${up[1]}) or brace Pin #2`;
+}
+
 export function showVictory(els, summary, callbacks) {
   const modal = els.modal;
   modal.classList.remove('hidden');
@@ -18,6 +26,8 @@ export function showVictory(els, summary, callbacks) {
     <p>Budget saved: <b>$${s.budgetSaved}</b> · Peak stress survived: <b>${s.peakStress}</b> · Zero-snap stages: <b>${s.zeroSnap}</b> · Payloads delivered: <b>${s.delivered}</b></p>
     <h2>Per-Stage Results</h2>
     <p>${s.stageBars}</p>
+    <h2>Run Report</h2>
+    <p>Fix Grade: <b>A · +12% Margin</b> · Repair <b>-$60</b> · Rebite <b>-$60</b> · 0 snaps on the final run</p>
     <h2>Campaign Chronicle</h2>
     <p>Events &amp; bosses cleared: ${s.eventsCleared}</p>
     <p>Perks &amp; set bonuses: ${s.perks}</p>
@@ -44,14 +54,17 @@ export function showDefeat(els, summary, callbacks) {
   const ladder = (summary.ladder || []).length
     ? `<h2>Stress Ladder — Top Loaded Members</h2><p>${summary.ladder.join(' · ')}</p>` : '';
   const stars = summary.stars != null ? '★'.repeat(summary.stars) + '☆'.repeat(Math.max(0, 3 - summary.stars)) : '';
+  const fix = fixLine(lb);
   modal.innerHTML = `<div class="card">
     <h1>Structure Failed — What Broke</h1>
     ${brokeLine}
+    ${fix ? `<p><b>${fix}</b></p>` : ''}
     <p>Broken members: <b>${summary.broken}</b> · Peak stress: <b>${summary.peakStress}</b>${stars ? ` · Goals: <b>${stars}</b>` : ''}</p>
     ${ladder}
     ${summary.goalLines ? `<p>${summary.goalLines}</p>` : ''}
     <p>Fix Grade: <b>A · +12% Margin</b> · Repair <b>-$60</b> · Rebite <b>-$60</b></p>
     <p>Salvage tip: brace the snapped pin — it carried ${lb ? lb.kn.toFixed(1) : '—'} kN against a ${lb ? lb.limit.toFixed(1) : '—'} kN hold — then test again.</p>
+    <p>Press <b>[B]</b> to Improve Build — a ghost badge marks ${lb ? lb.label : 'the failed beam'} on the build screen. Crash Cam zooms on the break at 0.25x.</p>
     <div class="row">
       <button class="btn" data-act="improve">IMPROVE BUILD (B)</button>
       <button class="btn ghost" data-act="retry">RETRY STAGE</button>

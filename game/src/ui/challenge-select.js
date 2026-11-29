@@ -21,7 +21,8 @@ export function challengeSelectHtml(state, world) {
     return `<div class="cc-chal${s.n === here ? ' here' : ''}"><span>${mark} STAGE ${s.n}/18 ${s.name}</span><b>${s.stars}</b></div>`;
   }).join('');
   const broken = world.brokenCount || 0;
-  return `<div class="cc-sub">CHALLENGE SELECT — 48-CONTRACT QUARRY CAMPAIGN</div>${rows}
+  return `<div class="cc-sub">CHALLENGE SELECT — 48-CONTRACT QUARRY CAMPAIGN</div>
+    <div class="cc-row"><b>18 STAGES · 4 MODES (Bridge · Catapult · Spire · Demo) · SIDE ORDERS · SAVED BUILDS · MEDALS</b></div>${rows}
     <div class="cc-chal"><span>· OPEN YARD — FREE SANDBOX</span><b>∞</b></div>
     <div class="cc-row">Fix Grade: <b>${grade} · +12% Margin</b> · Run stats: <b>${done}/${goals.length} goals · ${broken} snaps</b></div>`;
 }

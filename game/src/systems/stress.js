@@ -1,13 +1,19 @@
 // Stress model: per-member stress 0..2, heat color, break threshold, peak tracking.
+// V7: original cyan-amber-magenta engineering heat palette (NOT Poly Bridge
+// green-yellow-red): cyan 0.45-0.75, amber 0.75-0.95, magenta 0.95+.
+export const HEAT = { low: '#22d3ee', mid: '#f59e0b', high: '#e879f9' };
 export function stressColor(stress) {
-  // 0 = normal material, 0.65 = amber glow, 0.95+ = pulsing crimson.
   if (stress < 0.45) return null;
   if (stress < 0.75) {
     const t = (stress - 0.45) / 0.3;
-    return { color: '#f0a830', alpha: 0.25 + t * 0.45 };
+    return { color: HEAT.low, alpha: 0.25 + t * 0.45 };
   }
-  const t = Math.min(1, (stress - 0.75) / 0.25);
-  return { color: '#e63946', alpha: 0.45 + t * 0.5, pulse: true };
+  if (stress < 0.95) {
+    const t = (stress - 0.75) / 0.2;
+    return { color: HEAT.mid, alpha: 0.45 + t * 0.4 };
+  }
+  const t = Math.min(1, (stress - 0.95) / 0.25);
+  return { color: HEAT.high, alpha: 0.5 + t * 0.5, pulse: true };
 }
 
 export function maxStress(members, pistons) {
