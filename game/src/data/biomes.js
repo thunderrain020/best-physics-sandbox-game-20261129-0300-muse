@@ -1,9 +1,16 @@
 // 6 canyon biomes / engineering contracts + freeplay. Terrain is a heightmap:
 // segments of {x0, x1, y} plateaus and slopes; gaps are canyon voids.
 // Coordinates: world pixels, y grows downward. Ground y ~ 560 at the floor.
+// Each biome is one of 4 contraption modes (Bridge+Quake / Seismic Spire /
+// Catapult Launch / TNT Demolition) plus crane + mega-crossing; every stage
+// also carries a paid side job for the quarry cash economy.
+export const STAGE_MODES = ['Bridge + Quake', 'Seismic Spire', 'Catapult Launch', 'TNT Demolition'];
+
 export const BIOMES = [
   {
     id: 'gorge', name: 'Gorge Span', short: 'S1', zone: 0,
+    mode: 'Bridge + Quake',
+    sideJob: 'Haul 2 salvage crates · +$150',
     blurb: 'Carry a 3-ton Ore Cart across a 420 px canyon gap into the East Depot.',
     budget: 1100, goldBudget: 1100, parBudget: 1100,
     goals: ['Cart reaches East Depot', 'Spend <= $1,100', '0 broken beams'],
@@ -17,9 +24,11 @@ export const BIOMES = [
   },
   {
     id: 'spire', name: 'Seismic Spire', short: 'S2', zone: 1,
+    mode: 'Seismic Spire',
+    sideJob: 'Raise the survey beacon · +$120',
     blurb: 'Build a tower to the 280 px altitude beacon and survive a 6 s Magnitude-6 tremor.',
     budget: 1300, goldBudget: 1300, parBudget: 1300,
-    goals: ['Tower reaches beacon', 'Survive 6 s tremor', 'Stay above beacon line'],
+    goals: ['Tower reaches beacon', 'Survive 6 s tremor', 'Keep beacon above line 5.0s'],
     terrain: [
       { x0: -800, x1: 1400, y: 600, slope: 0 },
     ],
@@ -30,6 +39,8 @@ export const BIOMES = [
   },
   {
     id: 'catapult', name: 'Quarry Catapult', short: 'S3', zone: 2,
+    mode: 'Catapult Launch',
+    sideJob: 'Clear the rubble pile · +$100',
     blurb: 'Hurl a Granite Boulder 550 px downrange into the Quarry Hopper.',
     budget: 1000, goldBudget: 1000, parBudget: 1000,
     goals: ['Boulder lands in hopper', 'Range >= 550 px', 'Launcher survives'],
@@ -43,6 +54,8 @@ export const BIOMES = [
   },
   {
     id: 'viaduct', name: 'Viaduct Demo', short: 'S4', zone: 3,
+    mode: 'TNT Demolition',
+    sideJob: 'Salvage 3 steel girders · +$180',
     blurb: 'Collapse 85% of a condemned viaduct below the demo line with 4 charges.',
     budget: 900, goldBudget: 900, parBudget: 900,
     goals: ['85% girders below line', 'Use <= 4 charges', 'No stray debris past fence'],
@@ -56,6 +69,8 @@ export const BIOMES = [
   },
   {
     id: 'overhang', name: 'Basalt Overhang', short: 'S5', zone: 4,
+    mode: 'Crane Haul',
+    sideJob: 'Winch the drill rig up · +$160',
     blurb: 'Cantilever a cliff crane and haul cargo over magma-vent gusts.',
     budget: 1400, goldBudget: 1400, parBudget: 1400,
     goals: ['Cargo hauled to ledge', 'Crane holds 10 s', '0 broken beams'],
@@ -70,6 +85,8 @@ export const BIOMES = [
   },
   {
     id: 'faultline', name: 'Faultline Finale', short: 'S6', zone: 5,
+    mode: 'Mega Crossing',
+    sideJob: 'Run the double-cart convoy · +$250',
     blurb: 'Dual-span mega-crossing under Magnitude-7 aftershocks and rockslides.',
     budget: 1800, goldBudget: 1800, parBudget: 1800,
     goals: ['Both carts cross', 'Survive 3 aftershocks', '0 broken beams'],
@@ -88,6 +105,8 @@ export const BIOMES = [
 
 export const FREEPLAY = {
   id: 'freeplay', name: 'Open Quarry Freeplay', short: 'FP', zone: 2,
+  mode: 'Open Yard Sandbox',
+  sideJob: 'Freebuild — any contraption · +$0',
   blurb: 'Unlimited budget, full part palette, live payload spawners, manual Quake and Detonate.',
   budget: 999999, goldBudget: 999999, parBudget: 999999,
   goals: ['Build anything', 'Break something spectacular', 'Survive a quake'],

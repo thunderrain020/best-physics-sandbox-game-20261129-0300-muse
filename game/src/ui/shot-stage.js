@@ -1,6 +1,22 @@
 // Shared staging helpers for the deterministic screenshot modes.
-import { spawnCallout, spawnDust, spawnSparks, spawnSplinters, spawnRing } from '../render/fx.js';
+import { spawnCallout, spawnDust, spawnSparks, spawnSplinters, spawnRing, spawnFire } from '../render/fx.js';
 import { partDef } from '../data/parts.js';
+import { memberLabel } from '../render/stress-labels.js';
+
+// Deterministic joint-load history for the diagnostic sparkline: a smooth
+// ramp from the staged warm-up to the recorded peak stress (the staged run
+// only steps a few frames, too few for a real 24-point history).
+export function seedLoadHistory(world) {
+  const peak = world.peakStress || 0.9;
+  const hist = [];
+  for (let i = 0; i < 24; i++) {
+    const t = i / 23;
+    const ramp = peak * (0.25 + 0.75 * t * t);
+    const spike = i === 21 ? peak * 0.12 : 0;
+    hist.push(Math.min(1.4, ramp + spike));
+  }
+  world.loadHistory = hist;
+}
 
 // Break the whole centre panel (all members whose midpoint is near the
 // impact point), sag the deck into the gap, and heat-stress the
@@ -28,11 +44,13 @@ export function stageCollapse(world, x, y) {
     if (Math.hypot(mx - px, my - py) < 45) {
       m.broken = true;
       world.brokenCount += 1;
-      // Record the first snapped member for the WHAT BROKE report: actual
-      // load vs its break capacity (1.15x = clearly over the limit).
+      // Record the first snapped member for the WHAT BROKE report: exact
+      // member label, actual load vs its break capacity (1.15x = clearly
+      // over the limit), sim time, and break point (Crash Cam target).
       if (!world.lastBreak) {
         const bf = partDef(m.part).breakForce;
-        world.lastBreak = { part: m.part, kn: Math.max(m.stress || 0, 1.15) * bf / 1000, limit: bf / 1000 };
+        world.lastBreak = { part: m.part, kn: Math.max(m.stress || 0, 1.15) * bf / 1000, limit: bf / 1000,
+          label: memberLabel(world, m), at: world.time, x: mx, y: my };
       }
     }
   }
@@ -51,6 +69,7 @@ export function stageCollapse(world, x, y) {
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     if (Math.hypot(mx - px, my - py) < 150) m.stress = Math.max(m.stress || 0, 0.88);
   }
+  if (world.lastBreak) world.lastBreak.count = world.brokenCount;
   return { x: px, y: py };
 }
 
@@ -77,11 +96,12 @@ export function breakCallouts(world, x, y) {
   spawnCallout(world.fx, x + 140, y - 70, `${word} ${kn} kN`, '#e63946');
 }
 
-// Dust + splinters + sparks + shockwave ring at a collapse point.
+// Dust + splinters + sparks + fire + shockwave ring at a collapse point.
 // Heavier than V3: bigger dust plumes, more flying splinters, hotter sparks.
 export function stageFx(world, x, y) {
   spawnDust(world.fx, x, y, 28);
   spawnSplinters(world.fx, x, y, 22);
+  spawnFire(world.fx, x, y, 12);
   spawnSparks(world.fx, x, y, 24, '#ffd23e');
   spawnSparks(world.fx, x, y, 10, '#e63946');
   spawnRing(world.fx, x, y, '#e63946');

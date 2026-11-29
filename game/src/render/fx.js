@@ -44,10 +44,30 @@ export function spawnRing(fx, x, y, color) {
   fx.rings.push({ x, y, r: 8, maxR: 190, life: 0.6, age: 0, color: color || '#f0a830' });
 }
 
+export function spawnFire(fx, x, y, n) {
+  for (let i = 0; i < n; i++) {
+    fx.particles.push({
+      kind: 'fire', x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 12,
+      vx: (Math.random() - 0.5) * 30, vy: -60 - Math.random() * 120,
+      life: 0.5 + Math.random() * 0.5, age: 0,
+      color: Math.random() < 0.5 ? '#e86a2a' : '#ffd23e', size: 5 + Math.random() * 6,
+    });
+  }
+}
+
+// One blast: fire + sparks + dust + shockwave ring (demolition / impact).
+export function spawnBlast(fx, x, y) {
+  spawnFire(fx, x, y, 12);
+  spawnSparks(fx, x, y, 16, '#ffd23e');
+  spawnDust(fx, x, y, 10);
+  spawnRing(fx, x, y, '#e86a2a');
+}
+
 export function spawnCallout(fx, x, y, text, color) {
-  // Max 2 callouts on screen at once: the oldest drops so a collapse never
-  // piles overlapping banners over the scene (V3 H2H regression).
-  if (fx.callouts.length >= 2) fx.callouts.shift();
+  // Max ONE callout on screen at once (V5 H2H: overlapping CRACK/BOOM text
+  // read as clutter). Floating event banners are gone entirely — the tremor
+  // badge lives in the HUD pill and the seismic border pulse instead.
+  if (fx.callouts.length >= 1) fx.callouts.shift();
   fx.callouts.push({ x, y, text, color: color || '#f0a830', life: 1.6, age: 0 });
 }
 
@@ -83,6 +103,10 @@ export function drawFx(ctx, fx, view) {
     if (p.kind === 'dust') {
       ctx.fillStyle = p.color;
       ctx.beginPath(); ctx.arc(s.x, s.y, p.size * (1 + p.age), 0, Math.PI * 2); ctx.fill();
+    } else if (p.kind === 'fire') {
+      // Fire: rising, shrinking ember that fades from orange to pale.
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(0.5, p.size * (1 - p.age / p.life)), 0, Math.PI * 2); ctx.fill();
     } else if (p.kind === 'splinter') {
       ctx.fillStyle = p.color;
       ctx.translate(s.x, s.y);

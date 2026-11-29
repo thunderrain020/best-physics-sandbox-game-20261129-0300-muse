@@ -1,5 +1,5 @@
 // Game orchestrator: modes, build interaction, sim loop, win/lose, shots.
-import { createState, setMode, setHeat, addScore, refund } from './state.js';
+import { createState, setMode, setHeat, addScore } from './state.js';
 import { centerOn } from './camera.js';
 import { createInput } from './input.js';
 import { play } from './audio.js';
@@ -15,7 +15,6 @@ import { createPayload } from '../entities/payload.js';
 import { setWheelDrive } from '../entities/wheel.js';
 import { moveForeman } from '../entities/foreman.js';
 import { updateInspector } from '../entities/inspector.js';
-import { removeMember } from '../systems/constraints.js';
 import { setPistonExtend } from '../entities/piston.js';
 import { maxStress } from '../systems/stress.js';
 import { loadBest, saveBest } from './storage.js';
@@ -33,6 +32,7 @@ export function createGame(canvas, els) {
   game.loadStage = (index, difficulty) => {
     state.stageIndex = index;
     if (difficulty) state.difficulty = difficulty;
+    state.attempts = (state.attempts || 0) + 1;
     const biome = index >= 6 ? FREEPLAY : biomeAt(index);
     state.budget = biome.budget;
     state.spent = 0;
@@ -88,20 +88,6 @@ export function createGame(canvas, els) {
     setMode(state, 'build');
   };
 
-  game.undo = () => {
-    const act = world.undoStack.pop();
-    if (!act) return;
-    if (act.type === 'member') {
-      removeMember(world, act.member);
-      refund(state, act.cost || 0);
-    } else if (act.type === 'payload') {
-      const i = world.payloads.indexOf(act.payload);
-      if (i >= 0) world.payloads.splice(i, 1);
-    } else if (act.type === 'node') {
-      world.nodes.delete(act.node.id);
-    }
-  };
-
   game.update = (dt) => {
     state.time += dt;
     const slow = state.slowMo ? 0.25 : 1;
@@ -115,6 +101,9 @@ export function createGame(canvas, els) {
       if (broke > 0) play('snap');
       updateTremor(world.tremor, dt * slow);
       world.simTime = (world.simTime || 0) + dt * slow;
+      // Joint-load history for the diagnostic sparkline (cap 48 frames).
+      world.loadHistory.push(maxStress(world.members, world.pistons));
+      if (world.loadHistory.length > 48) world.loadHistory.shift();
       const ext = input.isDown('w') || input.isDown('ArrowUp') ? 1.55 : input.isDown('s') || input.isDown('ArrowDown') ? 0.6 : 1.0;
       for (const p of world.pistons) setPistonExtend(p, ext, 0.12);
       const dir = (input.isDown('d') || input.isDown('ArrowRight') ? 1 : 0) - (input.isDown('a') || input.isDown('ArrowLeft') ? 1 : 0);

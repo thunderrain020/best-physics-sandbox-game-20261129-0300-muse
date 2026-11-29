@@ -7,6 +7,7 @@ import { solvePiston } from '../entities/piston.js';
 import { stepWheel } from '../entities/wheel.js';
 import { collideWorld } from './collision.js';
 import { spawnCallout } from '../render/fx.js';
+import { memberLabel } from '../render/stress-labels.js';
 import { partDef } from '../data/parts.js';
 
 // Readable break feedback: CRACK! / SNAP! + the load in kN at the break point.
@@ -67,20 +68,30 @@ export function stepWorld(world, dt, input, effects) {
   for (const m of world.members) {
     if (!m.broken && m.stress > 1.0) {
       m.broken = true; broke++;
-      // Most recent snap, for the WHAT BROKE report: actual vs capacity kN.
+      // Most recent snap, for the WHAT BROKE report: exact member, actual
+      // vs capacity kN, sim time, and break point (Crash Cam target).
       const bf = partDef(m.part).breakForce;
-      world.lastBreak = { part: m.part, kn: m.stress * bf / 1000, limit: bf / 1000 };
+      const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
+      world.lastBreak = { part: m.part, kn: m.stress * bf / 1000, limit: bf / 1000,
+        label: memberLabel(world, m), at: world.time,
+        x: a && b ? (a.x + b.x) / 2 : 0, y: a && b ? (a.y + b.y) / 2 : 0 };
       if (called < 2) { breakCallout(world, m, m.part); called++; }
     }
   }
   for (const p of world.pistons) {
     if (!p.broken && p.stress > 1.0) {
       p.broken = true; broke++;
-      world.lastBreak = { part: 'piston', kn: p.stress * 3200 / 1000, limit: 3.2 };
+      const a = world.nodes.get(p.a), b = world.nodes.get(p.b);
+      world.lastBreak = { part: 'piston', kn: p.stress * 3200 / 1000, limit: 3.2,
+        label: memberLabel(world, p), at: world.time,
+        x: a && b ? (a.x + b.x) / 2 : 0, y: a && b ? (a.y + b.y) / 2 : 0 };
       if (called < 2) { breakCallout(world, p, 'piston'); called++; }
     }
   }
-  if (broke > 0) world.brokenCount += broke;
+  if (broke > 0) {
+    world.brokenCount += broke;
+    if (world.lastBreak) world.lastBreak.count = world.brokenCount;
+  }
   return broke;
 }
 

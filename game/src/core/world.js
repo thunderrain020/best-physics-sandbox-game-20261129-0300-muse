@@ -25,7 +25,7 @@ export function createWorld(biome, seed) {
     maxHeight: 9999, tremorSurvived: false, bestRange: 0, collapsePct: 0,
     chargesUsed: 0, cargoDelivered: false, craneHoldTime: 0, cartsCrossed: 0,
     aftershocksSurvived: 0, boulderDelivered: false,
-    route: null, aim: null, undoStack: [],
+    route: null, aim: null, undoStack: [], redoStack: [], loadHistory: [],
     effects: { wheelTorque: 900, blastRadius: 1, steelBreak: 1, timberBreak: 1, allBreak: 1, boulderRange: 1, springDamp: 1, pistonSpeed: 1, debrisScore: 1 },
     cam: createCamera(),
     startX: 0, startY: 0,

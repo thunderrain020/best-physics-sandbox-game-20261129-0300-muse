@@ -110,6 +110,21 @@ export function drawTerrain(ctx, world, view) {
     ctx.beginPath(); ctx.arc(sx, sy + 3, 1.6, 0, Math.PI * 2); ctx.fill();
   }
 
+  // Moss ledges: green patches clinging to the rock face below the lip,
+  // so the cliff reads as living quarry wall, not flat brown fill.
+  for (let x = x0 + 30; x <= x1; x += 96) {
+    const gy = groundHeight(world.biome, x);
+    const sy = (gy - cam.y) * cam.zoom + ch / 2;
+    const sx = (x - cam.x) * cam.zoom + cw / 2;
+    const wob = ((x * 13) % 17) - 8;
+    ctx.fillStyle = 'rgba(90, 130, 62, 0.75)';
+    for (const [ox, oy, r] of [[-10, 26, 9], [4, 34, 11], [16, 28, 7]]) {
+      ctx.beginPath(); ctx.arc(sx + ox + wob, sy + oy, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(126, 200, 80, 0.4)';
+    ctx.beginPath(); ctx.arc(sx + 4 + wob, sy + 30, 5, 0, Math.PI * 2); ctx.fill();
+  }
+
   // Foliage shrubs: dark green tuft clusters breaking the rock line.
   for (let x = x0 + 60; x <= x1; x += 190) {
     const gy = groundHeight(world.biome, x);

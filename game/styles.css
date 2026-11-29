@@ -30,21 +30,28 @@ body {
   display: flex; justify-content: space-between; align-items: flex-start;
   pointer-events: none; z-index: 5;
 }
-.hud .cluster { display: flex; gap: 8px; align-items: center; }
+.hud .cluster { display: flex; gap: 6px; align-items: center; }
 .pill {
   background: var(--panel); border: 1px solid var(--panel-line); border-radius: 999px;
-  padding: 6px 12px; font-size: 14px; line-height: 1; color: var(--ink);
+  padding: 6px 10px; font-size: 13px; line-height: 1; color: var(--ink);
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
 }
 .pill b { color: var(--brass); font-weight: 700; }
-.pill .num { font-family: "Consolas", "SF Mono", monospace; font-size: 13px; color: var(--ink); }
+.pill .num { font-family: "Consolas", "SF Mono", monospace; font-size: 12px; color: var(--ink); }
+.pill.alert { border-color: var(--crimson); color: #ff9a9a; }
+.pill.alert .num { color: #ffb3b3; }
 .toolbar {
   left: 0; bottom: 0; transform: none; width: 100vw;
-  display: flex; gap: 2px; align-items: center;
+  display: flex; flex-direction: column; gap: 2px; align-items: stretch;
   background: var(--panel); border: 1px solid var(--panel-line);
   border-left: none; border-right: none; border-bottom: none; border-radius: 0;
   padding: 2px 4px; z-index: 6; max-width: none; flex-wrap: nowrap; justify-content: center;
   min-height: 32px; overflow: hidden;
+}
+.trow { display: flex; gap: 2px; align-items: center; justify-content: center; width: 100%; }
+.tcat {
+  color: var(--brass); font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  padding: 0 2px; white-space: nowrap;
 }
 .tool {
   border: 1px solid rgba(232, 226, 212, 0.25); background: rgba(34, 43, 58, 0.9);
@@ -65,10 +72,23 @@ body {
 /* Contract card: stage contract + stars + par, top-right below the HUD. */
 .contract { position: absolute; top: 52px; right: 12px; z-index: 5; pointer-events: none; }
 .contract-card {
-  width: 245px; background: var(--panel); border: 1px solid var(--panel-line);
+  width: 255px; background: var(--panel); border: 1px solid var(--panel-line);
   border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.45; color: var(--ink);
 }
 .contract-card.failure { border-color: var(--crimson); }
+.cc-badge { color: var(--brass); font-weight: 700; font-size: 11px; }
+.cc-modes { font-size: 10px; letter-spacing: 0.3px; }
+.cc-sidejob { color: var(--good); }
+.cc-sub { color: var(--ink-dim); font-size: 10px; font-weight: 700; letter-spacing: 1px; margin-top: 6px; }
+.cc-ladder {
+  display: flex; justify-content: space-between; gap: 6px;
+  font-family: "Consolas", monospace; font-size: 11px; color: var(--ink-dim); margin-top: 2px;
+}
+.cc-ladder b { color: var(--ink); font-weight: 700; }
+.cc-ladder.hot b { color: #ff6b6b; }
+.cc-meter { height: 6px; background: rgba(232, 226, 212, 0.15); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.cc-meter i { display: block; height: 100%; background: linear-gradient(90deg, #7ec850, #f0a830 60%, #e63946); border-radius: 3px; }
+.cc-spark { display: block; margin-top: 4px; }
 .cc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; }
 .cc-head b { color: var(--brass); }
 .cc-stars, .cc-grade { color: var(--amber); font-size: 13px; white-space: nowrap; }

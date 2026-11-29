@@ -39,13 +39,16 @@ export function showDefeat(els, summary, callbacks) {
   modal.setAttribute('aria-hidden', 'false');
   const lb = summary.lastBreak;
   const brokeLine = lb
-    ? `<p><b>WHAT BROKE:</b> ${lb.partName || 'Timber Beam'} · ${lb.kn.toFixed(1)} kN on ${lb.limit.toFixed(1)} kN limit — over capacity, so the joint snapped.</p>`
+    ? `<p><b>WHAT BROKE:</b> ${lb.label || lb.partName || 'Timber Beam'} snapped at ${lb.kn.toFixed(1)} kN (holds ${lb.limit.toFixed(1)} kN) @ ${(lb.at || 0).toFixed(1)}s — over capacity, so the joint snapped. ${summary.broken} joints broke in total.</p>`
     : `<p>${summary.reason || 'The rig collapsed under load. Reinforce the weak joints and try again.'}</p>`;
+  const ladder = (summary.ladder || []).length
+    ? `<h2>Stress Ladder — Top Loaded Members</h2><p>${summary.ladder.join(' · ')}</p>` : '';
   const stars = summary.stars != null ? '★'.repeat(summary.stars) + '☆'.repeat(Math.max(0, 3 - summary.stars)) : '';
   modal.innerHTML = `<div class="card">
     <h1>Structure Failed — What Broke</h1>
     ${brokeLine}
     <p>Broken members: <b>${summary.broken}</b> · Peak stress: <b>${summary.peakStress}</b>${stars ? ` · Goals: <b>${stars}</b>` : ''}</p>
+    ${ladder}
     ${summary.goalLines ? `<p>${summary.goalLines}</p>` : ''}
     <p>Fix: add a truss brace or cable stay at the failed joint, then test again.</p>
     <div class="row">

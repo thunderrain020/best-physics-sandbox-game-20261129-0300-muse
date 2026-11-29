@@ -7,7 +7,6 @@ import { hideModal } from './title-screen.js';
 import { stepWorld } from '../systems/physics.js';
 import { evaluateGoals } from '../systems/goals.js';
 import { maxStress } from '../systems/stress.js';
-import { spawnCallout } from '../render/fx.js';
 import { stageCollapse, peakKn, breakCallouts, stageFx } from './shot-stage.js';
 import { shotCatapult, shotQuake, shotDemo } from './shot-live.js';
 
@@ -38,8 +37,9 @@ export function setupShotMode(game, els, state, showTitleScreen, refreshUi) {
     // Force the mid-collapse visual at the impact point (deterministic).
     const snap = stageCollapse(game.world, 200, 530);
     stageFx(game.world, snap.x, snap.y);
+    // ONE crisp snap callout only (breakCallouts) — the M6 banner is gone:
+    // the tremor now reads as the HUD pill + seismic border pulse (V5).
     breakCallouts(game.world, snap.x, snap.y);
-    spawnCallout(game.world.fx, 200, 400, 'M6 TREMOR! TRUSS SNAP! +$350', '#e63946');
     // Slow-mo + fix hint + peak stress so the force feedback reads.
     state.slowMo = true;
     state.spent = 350;

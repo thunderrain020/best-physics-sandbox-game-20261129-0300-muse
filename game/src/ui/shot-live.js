@@ -4,14 +4,15 @@ import { setMode, addScore, setHeat } from '../core/state.js';
 import { stepWorld } from '../systems/physics.js';
 import { evaluateGoals } from '../systems/goals.js';
 import { maxStress } from '../systems/stress.js';
-import { spawnCallout, spawnDust, spawnSparks, spawnRing } from '../render/fx.js';
-import { stageCollapse, peakKn, breakCallouts, stageFx } from './shot-stage.js';
+import { spawnDust, spawnSparks, spawnRing } from '../render/fx.js';
+import { stageCollapse, peakKn, breakCallouts, stageFx, seedLoadHistory } from './shot-stage.js';
 import { centerOn } from '../core/camera.js';
 import { findNodeNear } from '../systems/constraints.js';
 import { createCharge } from '../entities/charge.js';
 
 function finish(game, state, refreshUi, stageIndex) {
   game.world.peakStress = maxStress(game.world.members, game.world.pistons);
+  seedLoadHistory(game.world);
   game.world.spent = state.spent;
   evaluateGoals(stageIndex, game.world, game.world.goals);
   state.paused = true;
@@ -46,9 +47,7 @@ export function shotCatapult(game, state, refreshUi) {
     const mx = (a.x + bb.x) / 2, my = (a.y + bb.y) / 2;
     if (mx > -230 && mx < -50 && my > 440 && my < 590) m.stress = Math.max(m.stress || 0, 0.62);
   }
-  // Range already past the 550 px goal, but the boulder is still airborne.
-  // Flight metrics read from the bottom-left pill (live telemetry), not a
-  // second callout, so the arc stays clean.
+  // Range past the 550 px goal; flight metrics live in the bottom-left pill.
   game.world.bestRange = 580;
   game.world.boulderDelivered = false;
   finish(game, state, refreshUi, 2);
@@ -74,8 +73,9 @@ export function shotQuake(game, state, refreshUi) {
   const snap = stageCollapse(game.world, 0, 380);
   stageFx(game.world, snap.x, snap.y);
   breakCallouts(game.world, snap.x, snap.y);
+  // No floating banner: the quake reads as the HUD M6 pill + border pulse,
+  // the single CRACK! kN callout marks the kink (V5 declutter).
   spawnRing(game.world.fx, 0, 560, '#f0a830');
-  spawnCallout(game.world.fx, 0, 260, 'M6 QUAKE! TOWER KINK! +$610', '#e63946');
   // Tower still above the beacon line, tremor survived, members snapped.
   game.world.maxHeight = 300;
   game.world.tremorSurvived = true;
@@ -103,6 +103,9 @@ export function shotDemo(game, state, refreshUi) {
   // Wrecking ball swinging in toward the breach.
   const ball = game.spawnPayload('ball', 200, 420);
   ball.px = ball.x - 0.83; ball.py = ball.y - 0.1;
+  // Parked wrecking rig (drill vehicle) at the breach edge — the demo
+  // crew's machine, so the shot reads as a demolition site, not a bare span.
+  game.spawnPayload('rig', 380, 560);
   setMode(state, 'sim');
   addScore(state, 780);
   setHeat(state, 58);
@@ -116,9 +119,10 @@ export function shotDemo(game, state, refreshUi) {
   const snap = stageCollapse(game.world, 75, 460);
   stageFx(game.world, snap.x, snap.y);
   breakCallouts(game.world, snap.x, snap.y);
+  // No floating banner: the breach reads as the WHAT BROKE card + Crash Cam
+  // inset + the single CRACK! kN callout (V5 declutter).
   spawnDust(game.world.fx, snap.x, 560, 16);
   spawnSparks(game.world.fx, snap.x, snap.y, 12, '#e63946');
-  spawnCallout(game.world.fx, 75, 280, 'DEMO BREACH! +$780', '#e63946');
   // 80% collapsed (just short of the 85% goal), 1 charge used.
   game.world.collapsePct = 80;
   game.world.chargesUsed = 1;

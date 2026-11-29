@@ -31,6 +31,8 @@ function nearestMember(world, x, y) {
 export function wireBuildInteraction(game, canvas, els, refreshUi, showToast) {
   const { state, input } = game;
   let dragStart = null;
+  // Grid snap honours the toolbar toggle: off = free placement.
+  const snap = (x, y) => (state.gridSnap ? snapToGrid(x, y, 20) : { x, y });
 
   input.onClick = (sx, sy) => {
     unlockAudio();
@@ -81,7 +83,7 @@ export function wireBuildInteraction(game, canvas, els, refreshUi, showToast) {
     const sx = (e.clientX - r.left) * (canvas.width / r.width);
     const sy = (e.clientY - r.top) * (canvas.height / r.height);
     const w = screenToWorld(game.world.cam, sx, sy, canvas.width, canvas.height);
-    const s = snapToGrid(w.x, w.y, 20);
+    const s = snap(w.x, w.y);
     dragStart = { x: s.x, y: s.y, part };
     game.world.aim = { active: true, x0: s.x, y0: s.y, x1: s.x, y1: s.y };
   });
@@ -95,7 +97,7 @@ export function wireBuildInteraction(game, canvas, els, refreshUi, showToast) {
     game.world.hoverMember = hit ? hit.member : null;
     game.world.hoverXY = hit ? { x: w.x, y: w.y } : null;
     if (!dragStart) return;
-    const s = snapToGrid(w.x, w.y, 20);
+    const s = snap(w.x, w.y);
     game.world.aim = { active: true, x0: dragStart.x, y0: dragStart.y, x1: s.x, y1: s.y };
   });
   canvas.addEventListener('mouseup', (e) => {
@@ -104,7 +106,7 @@ export function wireBuildInteraction(game, canvas, els, refreshUi, showToast) {
     const sx = (e.clientX - r.left) * (canvas.width / r.width);
     const sy = (e.clientY - r.top) * (canvas.height / r.height);
     const w = screenToWorld(game.world.cam, sx, sy, canvas.width, canvas.height);
-    const s = snapToGrid(w.x, w.y, 20);
+    const s = snap(w.x, w.y);
     const part = dragStart.part;
     const cost = partCost(part, game.world.effects);
     if (state.spent + cost <= state.budget && Math.hypot(s.x - dragStart.x, s.y - dragStart.y) >= 40) {

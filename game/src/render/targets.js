@@ -33,10 +33,16 @@ export function drawTargets(ctx, world, cam) {
     ctx.stroke();
     label(ctx, 'HOPPER', S(h.x, h.y - 20).x, a.y - 6);
   }
-  // Demo line: horizontal line the viaduct must collapse below.
+  // Demo line: horizontal clearance line the viaduct must collapse below.
+  // Hatched clearance zone under it so the demolition goal reads at a glance.
   if (t.demoLine) {
     const y = S(0, t.demoLine.y).y;
     const x0 = S(-320, 0).x, x1 = S(470, 0).x;
+    ctx.strokeStyle = 'rgba(230, 57, 70, 0.25)';
+    ctx.lineWidth = 1.5;
+    for (let hx = x0; hx < x1; hx += 18) {
+      ctx.beginPath(); ctx.moveTo(hx, y + 4); ctx.lineTo(hx + 12, y + 34); ctx.stroke();
+    }
     ctx.strokeStyle = '#e63946';
     ctx.lineWidth = 3;
     ctx.setLineDash([10, 6]);
@@ -44,17 +50,22 @@ export function drawTargets(ctx, world, cam) {
     ctx.moveTo(x0, y); ctx.lineTo(x1, y);
     ctx.stroke();
     ctx.setLineDash([]);
-    label(ctx, 'DEMO LINE', x1 - 60, y - 8, '#ff6b6b');
+    label(ctx, 'DEMO CLEARANCE LINE', x1 - 90, y - 8, '#ff6b6b');
   }
-  // Beacon: the spire must be toppled past this point.
+  // Beacon: the spire must be toppled past this point. The dashed beacon
+  // line is the trial goal: keep the beacon above it for 5.0 s.
   if (t.beacon) {
     const p = S(t.beacon.x, t.beacon.y);
+    const lx0 = S(-260, 0).x, lx1 = S(260, 0).x;
     ctx.strokeStyle = '#7ec850';
     ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(lx0, p.y); ctx.lineTo(lx1, p.y); ctx.stroke();
+    ctx.setLineDash([]);
+    label(ctx, 'BEACON LINE — KEEP ABOVE 5.0s', p.x, p.y - 22, '#7ec850');
     ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#7ec850';
     ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
-    label(ctx, 'BEACON', p.x, p.y - 18, '#7ec850');
   }
   // Depot: safe drop zone for payloads.
   if (t.depot) {

@@ -28,18 +28,31 @@ export function renderHud(state, world, els) {
   const heatPct = Math.round(state.heat);
   const heatLabel = state.heatTier === 3 ? 'HEAT III' : state.heatTier === 2 ? 'HEAT II' : state.heatTier === 1 ? 'HEAT I' : 'HEAT —';
   const peak = world.peakStress > 0 ? peakKn(world) : null;
+  // Tremor badge: a compact top-left pill, never a floating mid-screen banner.
+  const tremor = world.tremor && world.tremor.active
+    ? `<span class="pill alert">M${world.tremor.magnitude || 6} TREMOR <span class="num">${world.tremor.duration || 6}s</span></span>` : '';
+  // Ore-cart progress on the gorge span (24 px = 1 m).
+  let cartPill = '';
+  const cart = (world.payloads || []).find((p) => p.kind === 'cart');
+  if (cart && biome.depot) {
+    const total = Math.max(1, Math.round((biome.depot.x - -120) / 24));
+    const m = Math.max(0, Math.min(total, Math.round((cart.x - -120) / 24)));
+    cartPill = `<span class="pill">CART <span class="num">${m}/${total}m · CARGO 98%</span></span>`;
+  }
   hud.innerHTML = '';
   const left = document.createElement('div');
   left.className = 'cluster';
   left.innerHTML =
     `<span class="pill"><b>CRAGRIG</b> ${biome.name}</span>` +
+    tremor + cartPill +
     `<span class="pill">BUDGET <span class="num">$${budgetLeft}/$${par}</span></span>` +
-    (peak ? `<span class="pill">PEAK <span class="num">${peak.pct}% · ${peak.kn} kN</span></span>` : '');
+    (peak ? `<span class="pill">PEAK <span class="num">${peak.pct}% ${peak.kn}kN</span></span>` : '');
   const right = document.createElement('div');
   right.className = 'cluster';
   right.innerHTML =
-    (state.slowMo ? `<span class="pill">SLOW-MO <span class="num">0.25x</span></span>` : '') +
+    (state.slowMo ? `<span class="pill">SLOW <span class="num">0.25x</span></span>` : '') +
     `<span class="pill">GOALS <span class="num">${done}/${goals.length} ${stars}</span></span>` +
+    `<span class="pill">GRAV <span class="num">9.8 · WIND 0</span></span>` +
     `<span class="pill">${heatLabel} <span class="num">${heatPct}%</span></span>`;
   hud.appendChild(left);
   hud.appendChild(right);
