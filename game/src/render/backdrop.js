@@ -11,23 +11,63 @@ export function drawBackdrop(ctx, world, view) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, cw, ch);
 
-  // Distant silhouette mesas (parallax by camera).
+  // Distant jagged stratified mesas (parallax by camera) + haze band.
   ctx.save();
-  ctx.fillStyle = 'rgba(20, 18, 26, 0.55)';
   const off = (world.cam.x * 0.2) % 480;
   for (let i = -1; i < 5; i++) {
     const x = i * 480 - off;
     const h = 120 + ((i * 53) % 70);
+    const base = ch * 0.72;
+    ctx.fillStyle = 'rgba(20, 18, 26, 0.55)';
     ctx.beginPath();
-    ctx.moveTo(x, ch * 0.72);
-    ctx.lineTo(x + 60, ch * 0.72 - h);
-    ctx.lineTo(x + 180, ch * 0.72 - h * 0.82);
-    ctx.lineTo(x + 300, ch * 0.72 - h * 0.6);
-    ctx.lineTo(x + 420, ch * 0.72);
+    ctx.moveTo(x, base);
+    ctx.lineTo(x + 40, base - h * 0.55);
+    ctx.lineTo(x + 70, base - h * 0.55);
+    ctx.lineTo(x + 110, base - h);
+    ctx.lineTo(x + 190, base - h);
+    ctx.lineTo(x + 230, base - h * 0.7);
+    ctx.lineTo(x + 290, base - h * 0.78);
+    ctx.lineTo(x + 360, base - h * 0.45);
+    ctx.lineTo(x + 420, base);
     ctx.closePath();
     ctx.fill();
+    // Strata lines across the mesa face.
+    ctx.strokeStyle = 'rgba(232, 226, 212, 0.10)';
+    ctx.lineWidth = 1.5;
+    for (let s = 1; s <= 3; s++) {
+      const sy = base - (h * s) / 4;
+      ctx.beginPath();
+      ctx.moveTo(x + 30, sy);
+      ctx.lineTo(x + 390, sy - h * 0.05);
+      ctx.stroke();
+    }
+    // Rim light on the mesa top edge.
+    ctx.strokeStyle = 'rgba(240, 168, 48, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 110, base - h);
+    ctx.lineTo(x + 190, base - h);
+    ctx.stroke();
+    // Distant quarry derrick silhouette on every second mesa.
+    if (i % 2 === 0) {
+      ctx.strokeStyle = 'rgba(20, 18, 26, 0.6)';
+      ctx.lineWidth = 3;
+      const dx = x + 240, dy = base - h * 0.78;
+      ctx.beginPath();
+      ctx.moveTo(dx, dy); ctx.lineTo(dx, dy - 46);
+      ctx.moveTo(dx, dy - 46); ctx.lineTo(dx + 34, dy - 18);
+      ctx.moveTo(dx, dy - 46); ctx.lineTo(dx - 20, dy - 30);
+      ctx.stroke();
+    }
   }
   ctx.restore();
+  // Atmospheric haze band above the horizon.
+  const hg = ctx.createLinearGradient(0, ch * 0.55, 0, ch * 0.75);
+  hg.addColorStop(0, 'rgba(240, 168, 48, 0)');
+  hg.addColorStop(0.5, 'rgba(240, 168, 48, 0.08)');
+  hg.addColorStop(1, 'rgba(240, 168, 48, 0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, ch * 0.55, cw, ch * 0.2);
 
   // Warm survey-lamp glow top-right.
   const rg = ctx.createRadialGradient(cw - 180, 90, 10, cw - 180, 90, 260);

@@ -56,6 +56,11 @@ function drawMemberShape(ctx, m, a, b, def, view) {
       ctx.strokeStyle = def.color;
       ctx.lineWidth = width;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
+      // Taut tension glow: bright core line, stronger under load.
+      const tg = Math.min(1, (m.stress || 0) * 1.2);
+      ctx.strokeStyle = `rgba(255, 220, 130, ${0.25 + tg * 0.55})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
     }
   } else if (m.kind === 'spring') {
     ctx.strokeStyle = def.color;
@@ -75,28 +80,51 @@ function drawMemberShape(ctx, m, a, b, def, view) {
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.fillRect(0, width / 2 - 1.5, len, 1.5);
     if (m.part === 'steel' || m.part === 'truss') {
-      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillStyle = 'rgba(255,255,255,0.32)';
       ctx.fillRect(0, -width / 2, len, 1.5);
+      // I-beam web: dark center line + flange edges.
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(0, -0.75, len, 1.5);
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillRect(0, width / 2 - 3, len, 1.5);
       // Rivets.
       ctx.fillStyle = '#3a4550';
       for (let d = 10; d < len - 6; d += 26) {
         ctx.beginPath(); ctx.arc(d, 0, 1.6, 0, Math.PI * 2); ctx.fill();
       }
     } else {
-      // Timber grain streaks.
-      ctx.strokeStyle = 'rgba(90,50,20,0.4)';
+      // Timber: warm top highlight, grain, knots, end-bolt plates.
+      ctx.fillStyle = 'rgba(255, 210, 140, 0.35)';
+      ctx.fillRect(0, -width / 2, len, 1.5);
+      ctx.strokeStyle = 'rgba(90,50,20,0.45)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(4, -1.5); ctx.lineTo(len - 4, -1.5);
+      ctx.moveTo(4, 0); ctx.lineTo(len - 4, 0);
       ctx.moveTo(4, 1.5); ctx.lineTo(len - 4, 1.5);
       ctx.stroke();
+      ctx.fillStyle = 'rgba(70,38,14,0.55)';
+      for (const kx of [len / 3, (len * 2) / 3]) {
+        ctx.beginPath(); ctx.ellipse(kx, 0, 2.5, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#5a3a1a';
+      ctx.fillRect(1, -width / 2, 4, width);
+      ctx.fillRect(len - 5, -width / 2, 4, width);
     }
   }
   ctx.restore();
 
-  // Stress heat overlay.
+  // Stress heat overlay (+ outer halo on high-stress members).
   const sc = stressColor(m.stress || 0);
   if (sc) {
+    if ((m.stress || 0) >= 0.75) {
+      ctx.save();
+      ctx.globalAlpha = sc.alpha * 0.35;
+      ctx.strokeStyle = sc.color;
+      ctx.lineWidth = width + 9;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.restore();
+    }
     ctx.save();
     ctx.globalAlpha = sc.alpha;
     ctx.strokeStyle = sc.color;

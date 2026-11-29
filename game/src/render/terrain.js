@@ -40,22 +40,66 @@ export function drawTerrain(ctx, world, view) {
     ctx.stroke();
   }
 
-  // Grass / gravel lip along the surface.
-  ctx.strokeStyle = '#6a8a4a';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  for (let x = x0; x <= x1; x += step) {
+  // Diagonal bedrock hatching + cracks.
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+  ctx.lineWidth = 1.5;
+  for (let x = x0; x <= x1; x += 46) {
     const gy = groundHeight(world.biome, x);
     const sy = (gy - cam.y) * cam.zoom + ch / 2;
     const sx = (x - cam.x) * cam.zoom + cw / 2;
-    if (x === x0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy + 14);
+    ctx.lineTo(sx + 18, sy + 34);
+    ctx.stroke();
   }
-  ctx.stroke();
+  // Mineral veins (copper/amber).
+  ctx.strokeStyle = 'rgba(217, 164, 65, 0.35)';
+  ctx.lineWidth = 2;
+  for (let x = x0 + 20; x <= x1; x += 130) {
+    const gy = groundHeight(world.biome, x);
+    const sy = (gy - cam.y) * cam.zoom + ch / 2;
+    const sx = (x - cam.x) * cam.zoom + cw / 2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy + 22);
+    ctx.lineTo(sx + 26, sy + 52);
+    ctx.lineTo(sx + 18, sy + 78);
+    ctx.stroke();
+  }
 
-  // Anchor pins.
+  // Grass / gravel lip: tufts + gravel dots along the surface.
+  ctx.strokeStyle = '#6a8a4a';
+  ctx.lineWidth = 2.5;
+  for (let x = x0; x <= x1; x += 14) {
+    const gy = groundHeight(world.biome, x);
+    const sy = (gy - cam.y) * cam.zoom + ch / 2;
+    const sx = (x - cam.x) * cam.zoom + cw / 2;
+    const lean = ((x * 7) % 5) - 2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + lean, sy - 7);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(232, 226, 212, 0.35)';
+  for (let x = x0 + 6; x <= x1; x += 22) {
+    const gy = groundHeight(world.biome, x);
+    const sy = (gy - cam.y) * cam.zoom + ch / 2;
+    const sx = (x - cam.x) * cam.zoom + cw / 2;
+    ctx.beginPath(); ctx.arc(sx, sy + 3, 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Anchor pins with bolted gusset plates.
   for (const a of world.biome.anchors || []) {
     const sx = (a.x - cam.x) * cam.zoom + cw / 2;
     const sy = (a.y - cam.y) * cam.zoom + ch / 2;
+    ctx.fillStyle = '#8a6a24';
+    ctx.fillRect(sx - 12, sy - 12, 24, 24);
+    ctx.strokeStyle = '#5a3a1a';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(sx - 12, sy - 12, 24, 24);
+    ctx.fillStyle = '#d9a441';
+    for (const [bx, by] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) {
+      ctx.beginPath(); ctx.arc(sx + bx, sy + by, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = '#d9a441';
     ctx.beginPath();
     ctx.arc(sx, sy, 7, 0, Math.PI * 2);

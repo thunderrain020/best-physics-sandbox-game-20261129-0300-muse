@@ -5,6 +5,13 @@ export function drawPayloads(ctx, world, view) {
     const sx = (p.x - cam.x) * cam.zoom + cw / 2;
     const sy = (p.y - cam.y) * cam.zoom + ch / 2;
     const r = p.radius * cam.zoom;
+    // Contact drop-shadow beneath the payload (grounds it, reads weight).
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + r * 0.85, r * 0.9, r * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(p.angle || 0);
@@ -53,8 +60,17 @@ function drawPayloadShape(ctx, p, r) {
   switch (p.kind) {
     case 'boulder':
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Granite facets: crack lines + specular highlight + shaded base.
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.5, -r * 0.2); ctx.lineTo(0, r * 0.3); ctx.lineTo(r * 0.45, -r * 0.1);
+      ctx.moveTo(-r * 0.2, -r * 0.6); ctx.lineTo(r * 0.1, -r * 0.15);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.beginPath(); ctx.arc(-r * 0.32, -r * 0.38, r * 0.4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.3, r * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.25, r * 0.35, r * 0.45, 0, Math.PI * 2); ctx.fill();
       break;
     case 'cart':
       ctx.fillRect(-r, -r * 0.7, r * 2, r * 1.1);

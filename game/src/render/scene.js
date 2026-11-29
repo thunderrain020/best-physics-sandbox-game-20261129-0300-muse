@@ -31,14 +31,10 @@ export function renderScene(game) {
   drawProps(ctx, world, view, 'front');
   drawLighting(ctx, world, view);
 
-  // Canvas pills: mode + route + heat (top row, below the DOM HUD — never under the toolbar).
+  // Canvas pills: mode + route (top row, below the DOM HUD — never under the toolbar).
+  // GOALS and HEAT live ONLY in the DOM HUD (hud.js) — never duplicated on canvas.
   const modeLabel = state.mode === 'sim' ? 'SIMULATING — SPACE to stop' : state.mode === 'build' ? 'BUILD — drag between nodes' : state.mode.toUpperCase();
   drawPill(ctx, 12, 48, 320, 28, modeLabel, { bg: 'rgba(12,16,26,0.92)' });
-  const goals = world.goals || [];
-  const done = goals.filter((g) => g.done).length;
-  drawPill(ctx, 340, 48, 150, 28, `GOALS ${done}/${goals.length}`, { bg: 'rgba(12,16,26,0.92)' });
-  const heatTier = state.heatTier === 3 ? 'HEAT III' : state.heatTier === 2 ? 'HEAT II' : state.heatTier === 1 ? 'HEAT I' : 'HEAT —';
-  drawPill(ctx, 498, 48, 130, 28, `${heatTier} ${Math.round(state.heat)}%`, { bg: 'rgba(12,16,26,0.92)' });
   if (world.route) {
     drawPill(ctx, 12, 12, 260, 28, 'ROUTE: live load-path', { bg: 'rgba(12,16,26,0.92)' });
   }
