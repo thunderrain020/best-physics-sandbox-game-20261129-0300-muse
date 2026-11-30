@@ -45,6 +45,7 @@ export function showTitle(els, state, callbacks) {
 export function hideModal(els) {
   const modal = els.modal;
   modal.classList.add('hidden');
+  modal.classList.remove('corner');
   modal.setAttribute('aria-hidden', 'true');
   modal.innerHTML = '';
 }

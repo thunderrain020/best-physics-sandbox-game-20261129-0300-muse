@@ -83,56 +83,6 @@ function drawPropShape(ctx, kind, x, y, w, h, color, seed) {
       ctx.lineTo(x + w / 2, y + h / 2);
       ctx.closePath(); ctx.fill();
       break;
-    case 'derrick': {
-      // Winch derrick: A-frame tower, cross-bracing, pulley wheel on top.
-      ctx.strokeStyle = color; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x - w / 2, y + h / 2); ctx.lineTo(x, y - h / 2); ctx.lineTo(x + w / 2, y + h / 2);
-      ctx.moveTo(x - w / 3, y + h / 4); ctx.lineTo(x + w / 3, y + h / 4);
-      ctx.moveTo(x - w / 4, y); ctx.lineTo(x + w / 4, y);
-      ctx.moveTo(x - w / 2, y + h / 2); ctx.lineTo(x + w / 4, y);
-      ctx.moveTo(x + w / 2, y + h / 2); ctx.lineTo(x - w / 4, y);
-      ctx.stroke();
-      ctx.fillStyle = '#3a3f48';
-      ctx.beginPath(); ctx.arc(x, y - h / 2, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f0a830';
-      ctx.beginPath(); ctx.arc(x, y - h / 2, 3, 0, Math.PI * 2); ctx.fill();
-      // Hanging cable + hook.
-      ctx.strokeStyle = '#5a7a9a'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x, y - h / 2 + 7); ctx.lineTo(x, y - h / 4); ctx.stroke();
-      break;
-    }
-    case 'hopper': {
-      // Ore hopper: trapezoid bin on four legs, heaped with ore.
-      ctx.fillStyle = '#6a4a2a';
-      ctx.beginPath(); ctx.arc(x, y - h / 2, w / 3, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x + w / 2, y - h / 2);
-      ctx.lineTo(x + w / 4, y + h / 2); ctx.lineTo(x - w / 4, y + h / 2);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x - w / 4, y); ctx.lineTo(x + w / 4, y);
-      ctx.moveTo(x - w / 2, y + h / 2); ctx.lineTo(x - w / 3, y + h / 2 + 8);
-      ctx.moveTo(x + w / 2, y + h / 2); ctx.lineTo(x + w / 3, y + h / 2 + 8);
-      ctx.stroke();
-      break;
-    }
-    case 'beacon': {
-      // Warning beacon: striped pole, glowing red lamp, hazard base.
-      ctx.fillStyle = '#3a3f48';
-      ctx.fillRect(x - 3, y - h / 2 + 8, 6, h - 8);
-      ctx.fillStyle = '#e8e2d4';
-      ctx.fillRect(x - 3, y - h / 2 + 14, 6, 5);
-      ctx.fillStyle = '#e63946';
-      ctx.beginPath(); ctx.arc(x, y - h / 2 + 2, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(230, 57, 70, 0.35)';
-      ctx.beginPath(); ctx.arc(x, y - h / 2 + 2, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f0a830';
-      ctx.fillRect(x - 9, y + h / 2 - 4, 18, 4);
-      break;
-    }
     default:
       ctx.fillRect(x - w / 2, y - h / 2, w, h);
       break;

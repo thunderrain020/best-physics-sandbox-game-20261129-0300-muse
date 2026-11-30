@@ -1,143 +1,50 @@
-// Load overlays: 16px+ kN badges, force arrows, hover tip. V7: KN_SCALE 60
-// (timber 54 kN, peak truss ~534 kN), cyan-amber-magenta heat.
-export const KN_SCALE = 60;
-import { partDef } from '../data/parts.js';
+// Canvas overlays: per-member load readouts on the Stress view.
+// Top stressed members get one high-contrast 15px badge each at midpoint:
+// `TIMBER #5 · 88% T · 99/112 kN` — realistic kN scale, never tiny readouts.
+// Shown only when the Stress/Force view is on (state.showStress); the live
+// canvas stays clean otherwise.
 import { worldToScreen } from '../core/camera.js';
+import { memberLabel } from '../systems/stress.js';
 
+const CW = 1280, CH = 720;
+const LABEL_FILL = 'rgba(12, 16, 26, 0.92)';
 
-const FILL = 'rgba(12, 16, 26, 0.92)';
-
-function nodePos(world, id) {
-  const n = world.nodes.get(id);
-  return n ? { x: n.x, y: n.y } : null;
-}
-
-export function memberKn(member) {
-  const def = member.part === 'piston' ? { breakForce: 3200 } : partDef(member.part);
-  return (member.stress || 0) * def.breakForce / 1000 * KN_SCALE;
-}
-
-function loadSign(world, m) {
-  const a = nodePos(world, m.a), b = nodePos(world, m.b);
-  if (!a || !b || !m.rest) return 'T';
-  return Math.hypot(b.x - a.x, b.y - a.y) >= m.rest ? 'T' : 'C';
-}
-
-function capOf(m) {
-  return (m.part === 'piston' ? 3200 : partDef(m.part).breakForce) / 1000 * KN_SCALE;
-}
-
-export function memberLabel(world, m) {
-  const i = world.members.indexOf(m);
-  const n = (m.part === 'piston' ? 'Piston' : partDef(m.part).name).toUpperCase();
-  return i >= 0 ? `${n} #${i + 1}` : `${n} #P${(world.pistons || []).indexOf(m) + 1}`;
-}
-
-export function topStressed(world, n) {
+export function drawStressLabels(ctx, world, view) {
+  const { cam, state } = view;
+  if (!state || state.showStress === false) return;
   const rows = [];
-  const push = (m) => {
-    if (m.broken || (m.stress || 0) < 0.45) return;
-    const a = nodePos(world, m.a), b = nodePos(world, m.b);
-    if (!a || !b) return;
-    rows.push({ m, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, stress: m.stress || 0, kn: memberKn(m), cap: capOf(m), tc: loadSign(world, m), label: memberLabel(world, m) });
-  };
-  for (const m of world.members || []) push(m);
-  for (const p of world.pistons || []) push(p);
-  rows.sort((u, v) => v.stress - u.stress);
-  return rows.slice(0, n || 3);
-}
-
-export function drawStressLabels(ctx, world, cam) {
-  if (world.showStress === false) return;
-  const rows = topStressed(world, 1);
-  if (!rows.length || rows[0].stress < 0.45) return;
-  const r = rows[0];
-  const S = (x, y) => worldToScreen(cam, x, y, 1280, 720);
-  const s = S(r.x, r.y);
-  const label = `${Math.round(r.stress * 100)}% ${r.tc} · ${r.kn.toFixed(1)}/${r.cap.toFixed(1)} kN`;
-  ctx.save();
-  ctx.font = 'bold 16px "Consolas", monospace';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const w = ctx.measureText(label).width + 16;
-  const edge = r.tc === 'T' ? '#22d3ee' : r.stress >= 0.75 ? '#e879f9' : '#f59e0b';
-  const ink = r.tc === 'T' ? '#a5ecfa' : r.stress >= 0.75 ? '#f5a3d3' : '#fcd34d';
-  ctx.fillStyle = FILL;
-  ctx.fillRect(s.x - w / 2, s.y - 13, w, 26);
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(s.x - w / 2, s.y - 13, w, 26);
-  ctx.fillStyle = ink;
-  ctx.fillText(label, s.x, s.y + 0.5);
-  ctx.restore();
-}
-
-export function drawForceArrows(ctx, world, cam) {
-  if (world.showStress === false || world.showForces === false) return;
-  const rows = topStressed(world, 2);
-  if (!rows.length) return;
-  const S = (x, y) => worldToScreen(cam, x, y, 1280, 720);
-  ctx.save();
-  ctx.font = 'bold 16px "Consolas", monospace';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (let ri = 0; ri < rows.length; ri++) {
-    const r = rows[ri];
-    const a = nodePos(world, r.m.a), b = nodePos(world, r.m.b);
+  for (const m of world.members || []) {
+    if (m.broken || (m.stress || 0) < 0.45) continue;
+    const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
     if (!a || !b) continue;
-    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-    const ux = dx / len, uy = dy / len, dir = r.tc === 'T' ? 1 : -1;
-    const color = r.tc === 'T' ? '#22d3ee' : r.stress >= 0.75 ? '#e879f9' : '#f59e0b';
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.5;
-    for (const [p, sgn] of [[a, -1], [b, 1]]) {
-      const s0 = S(p.x + ux * sgn * dir * 10, p.y + uy * sgn * dir * 10);
-      const s1 = S(p.x + ux * sgn * dir * 26, p.y + uy * sgn * dir * 26);
-      ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke();
-      const ang = Math.atan2(s1.y - s0.y, s1.x - s0.x);
-      const hx = s1.x - 7 * Math.cos(ang), hy = s1.y - 7 * Math.sin(ang);
-      ctx.beginPath();
-      ctx.moveTo(s1.x, s1.y);
-      ctx.lineTo(hx - 4 * Math.sin(ang), hy + 4 * Math.cos(ang));
-      ctx.lineTo(hx + 4 * Math.sin(ang), hy - 4 * Math.cos(ang));
-      ctx.closePath(); ctx.fill();
-    }
-    const na = world.nodes.get(r.m.a), nb = world.nodes.get(r.m.b);
-    const verb = r.m.part === 'piston' ? 'THRUST' : (na && na.pinned) || (nb && nb.pinned) ? 'ANCHOR' : r.tc === 'T' ? 'PULL' : 'PUSH';
-    const off = ri === 0 ? 34 : -38;
-    const tag = S(r.x - uy * off, r.y + ux * off);
-    const text = `${verb} ${r.kn.toFixed(1)} kN`;
-    const w = ctx.measureText(text).width + 12;
-    ctx.fillStyle = FILL;
-    ctx.fillRect(tag.x - w / 2, tag.y - 10, w, 20);
-    ctx.strokeStyle = color; ctx.lineWidth = 1;
-    ctx.strokeRect(tag.x - w / 2, tag.y - 10, w, 20);
-    ctx.fillStyle = color;
-    ctx.fillText(text, tag.x, tag.y + 0.5);
+    rows.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, stress: m.stress, label: memberLabel(m) });
   }
-  ctx.restore();
-}
-
-export function drawHoverLoad(ctx, world, cam) {
-  const hm = world.hoverMember;
-  if (!hm || !world.hoverXY) return;
-  const kn = memberKn(hm), cap = capOf(hm);
-  const s = worldToScreen(cam, world.hoverXY.x, world.hoverXY.y, 1280, 720);
-  const part = hm.part === 'piston' ? 'Piston' : partDef(hm.part).name;
-  const cost = hm.part === 'piston' ? 120 : partDef(hm.part).cost;
-  const tc = loadSign(world, hm);
-  const l0 = `${part} $${cost} · ${tc} ${(hm.stress * 100).toFixed(0)}% · ${kn.toFixed(1)}/${cap.toFixed(1)} kN`;
-  const l1 = hm.stress >= 0.75 ? 'SALVAGE TIP: BRACE THIS PIN — OVER HOLD'
-    : hm.stress >= 0.45 ? 'RIG HINT: TENSION CABLE HERE' : 'LOAD OK';
+  for (const p of world.pistons || []) {
+    if (p.broken || (p.stress || 0) < 0.45) continue;
+    const a = world.nodes.get(p.a), b = world.nodes.get(p.b);
+    if (!a || !b) continue;
+    const fake = { part: 'piston', id: p.id, stress: p.stress, breakForce: 3200 };
+    rows.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, stress: p.stress, label: memberLabel(fake) });
+  }
+  rows.sort((u, v) => v.stress - u.stress);
   ctx.save();
-  ctx.font = 'bold 12px "Consolas", monospace';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  const w = Math.max(ctx.measureText(l0).width, ctx.measureText(l1).width) + 14;
-  const bx = Math.min(s.x + 14, 1280 - w - 8), by = Math.max(s.y - 40, 8);
-  ctx.fillStyle = FILL;
-  ctx.fillRect(bx, by, w, 34);
-  ctx.strokeStyle = hm.stress >= 0.75 ? '#e879f9' : 'rgba(232, 226, 212, 0.4)';
-  ctx.strokeRect(bx, by, w, 34);
-  ctx.fillStyle = '#e8e2d4';
-  ctx.fillText(l0, bx + 7, by + 5);
-  ctx.fillStyle = hm.stress >= 0.75 ? '#f5a3d3' : '#7ec850';
-  ctx.fillText(l1, bx + 7, by + 20);
+  ctx.font = 'bold 15px "Consolas", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < rows.slice(0, 4).length; i++) {
+    const r = rows[i];
+    const s = worldToScreen(cam, r.x, r.y, CW, CH);
+    // Stagger alternate labels so neighbours never stack on each other.
+    s.y += (i % 2 === 0 ? -15 : 15);
+    const w = ctx.measureText(r.label).width + 16;
+    const hot = r.stress >= 0.75;
+    ctx.fillStyle = LABEL_FILL;
+    ctx.fillRect(s.x - w / 2, s.y - 12, w, 24);
+    ctx.strokeStyle = hot ? '#e63946' : '#f0a830';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(s.x - w / 2, s.y - 12, w, 24);
+    ctx.fillStyle = hot ? '#ff6b6b' : '#ffd166';
+    ctx.fillText(r.label, s.x, s.y + 0.5);
+  }
   ctx.restore();
 }

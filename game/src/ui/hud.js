@@ -1,31 +1,34 @@
-// Top HUD band: AT MOST 3 high-contrast corner pills, scene first (V7).
-// Left: STAGE x/18 · 4 MODES · OPEN YARD badge (+ tremor pill while a
-// quake is live). Right: BUDGET + stars pill only. Everything else lives
-// in the post-run report or the Contract drawer, never in the top bar.
-import { stageNoOf } from '../data/biomes.js';
-import { goalsDoneCount } from '../systems/goals.js';
+// Top HUD band: at most 2 clean rows (header/timer/score + goal rail). DOM-based.
+import { relicById } from '../data/relics.js';
 
 export function renderHud(state, world, els) {
   const hud = els.hud;
   if (!hud) return;
   const biome = world.biome;
-  const budgetLeft = Math.max(0, state.budget - state.spent);
-  const par = biome.parBudget || biome.par || state.budget;
   const goals = world.goals || [];
-  const done = goalsDoneCount(goals);
+  const done = goals.filter((g) => g.done).length;
+  const budgetLeft = Math.max(0, state.budget - state.spent);
+  const heatPct = Math.round(state.heat);
+  const heatLabel = state.heatTier === 3 ? 'HEAT III' : state.heatTier === 2 ? 'HEAT II' : state.heatTier === 1 ? 'HEAT I' : 'HEAT —';
   const stars = '★'.repeat(done) + '☆'.repeat(Math.max(0, goals.length - done));
-  // Tremor badge: a compact top-left pill, never a floating mid-screen banner.
-  const tremor = world.tremor && world.tremor.active
-    ? `<span class="pill alert">M${world.tremor.magnitude || 6} TREMOR <span class="num">${world.tremor.duration || 6}s</span></span>` : '';
   hud.innerHTML = '';
   const left = document.createElement('div');
   left.className = 'cluster';
   left.innerHTML =
-    `<span class="pill"><b>STAGE ${stageNoOf(state)}/18 · 4 MODES · OPEN YARD</b></span>` + tremor;
+    `<span class="pill"><b>CRAGRIG</b> ${biome.name}</span>` +
+    `<span class="pill">SCORE <span class="num">${state.score}</span></span>` +
+    `<span class="pill">BUDGET <span class="num">$${budgetLeft}</span></span>` +
+    `<span class="pill">PAR <span class="num">$${biome.par || biome.budget}</span></span>` +
+    `<span class="pill">${heatLabel} <span class="num">${heatPct}%</span></span>`;
   const right = document.createElement('div');
   right.className = 'cluster';
+  const relic = state.relics.length ? relicById(state.relics[state.relics.length - 1]) : null;
   right.innerHTML =
-    `<span class="pill">BUDGET <span class="num">$${budgetLeft}/$${par}</span> <span class="num">${stars}</span></span>`;
+    `<span class="pill">GOALS <span class="num">${done}/${goals.length}</span></span>` +
+    `<span class="pill"><span class="num">${stars}</span></span>` +
+    (relic ? `<span class="pill">RELIC <span class="num">${relic.name}</span></span>` : '') +
+    `<span class="pill">${state.seedLabel}</span>` +
+    `<span class="pill">${state.difficulty}</span>`;
   hud.appendChild(left);
   hud.appendChild(right);
 }
