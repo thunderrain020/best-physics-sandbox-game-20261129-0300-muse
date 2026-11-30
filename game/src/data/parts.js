@@ -23,33 +23,10 @@ export const PAYLOADS = {
   barrel: { name: 'Explosive Barrel', radius: 16, mass: 3, restitution: 0.35, color: '#e63946', desc: 'Blasts on hard impact' },
   crate: { name: 'Salvage Crate', radius: 18, mass: 2, restitution: 0.3, color: '#c68642', desc: 'Light salvage box' },
   rig: { name: 'Mining Rig', radius: 24, mass: 7, restitution: 0.2, color: '#5a7a6a', desc: 'Drill rig payload' },
-  balloon: { name: 'Lift Balloon', radius: 20, mass: 0.5, restitution: 0.4, color: '#e63946', desc: 'Buoyant lift balloon' },
-  ram: { name: 'Battering Ram', radius: 22, mass: 16, restitution: 0.1, color: '#3a3f48', desc: 'Heavy swinging ram' },
-  winch: { name: 'Winch Anchor', radius: 18, mass: 9, restitution: 0.1, color: '#d9a441', desc: 'Anchored winch block' },
-  thrust: { name: 'Rocket Buggy', radius: 24, mass: 6, restitution: 0.25, color: '#e86a2a', desc: 'Thruster buggy, hold to boost' },
 };
 
 export const PART_ORDER = ['timber', 'steel', 'cable', 'piston', 'spring', 'wheel', 'charge', 'truss', 'bolt', 'counterweight', 'bearing', 'shield', 'bumper', 'clamp'];
-export const PAYLOAD_ORDER = ['boulder', 'cart', 'ball', 'barrel', 'crate', 'rig', 'balloon', 'ram', 'winch', 'thrust'];
-
-// Digit hotkeys for the primary build parts (toolbar badges + keyboard 1-9, 0).
-export const PART_HOTKEYS = {
-  '1': 'timber', '2': 'steel', '3': 'cable', '4': 'piston', '5': 'spring',
-  '6': 'wheel', '7': 'charge', '8': 'truss', '9': 'bolt', '0': 'counterweight',
-};
-export const PART_KEY_FOR = {};
-for (const [k, id] of Object.entries(PART_HOTKEYS)) PART_KEY_FOR[id] = k;
-
-// Short toolbar labels (the full names live in the codex/help).
-export const PART_SHORT = {
-  timber: 'Timber', steel: 'Steel', cable: 'Cable', piston: 'Piston', spring: 'Spring',
-  wheel: 'Wheel', charge: 'TNT', truss: 'Truss', bolt: 'Bolt', counterweight: 'Cwt',
-  bearing: 'Bearing', shield: 'Shield', bumper: 'Bumper', clamp: 'Mag-Clamp',
-};
-export const PAYLOAD_SHORT = {
-  boulder: 'Boulder', cart: 'Cart', ball: 'Ball', barrel: 'Barrel', crate: 'Crate', rig: 'Rig',
-  balloon: 'Balloon', ram: 'Ram', winch: 'Winch', thrust: 'Thrust',
-};
+export const PAYLOAD_ORDER = ['boulder', 'cart', 'ball', 'barrel', 'crate', 'rig'];
 
 export function partDef(id) { return PARTS[id] || PARTS.timber; }
 export function payloadDef(id) { return PAYLOADS[id] || PAYLOADS.boulder; }

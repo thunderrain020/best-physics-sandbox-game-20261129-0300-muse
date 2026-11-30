@@ -1,8 +1,8 @@
 /* CragRig: Truss & Tremor — industrial-geological quarry blueprint theme.
    Deep slate-indigo sky, warm cedar, gunmetal steel, hazard amber, crimson stress. */
 :root {
-  --sky-0: #7a5a3a;
-  --sky-1: #d9a86a;
+  --sky-0: #141923;
+  --sky-1: #222b3a;
   --ink: #e8e2d4;
   --ink-dim: #b9b2a2;
   --cedar: #c68642;
@@ -30,110 +30,36 @@ body {
   display: flex; justify-content: space-between; align-items: flex-start;
   pointer-events: none; z-index: 5;
 }
-.hud .cluster { display: flex; gap: 6px; align-items: center; }
+.hud .cluster { display: flex; gap: 8px; align-items: center; }
 .pill {
   background: var(--panel); border: 1px solid var(--panel-line); border-radius: 999px;
-  padding: 7px 12px; font-size: 14px; line-height: 1; color: var(--ink);
+  padding: 6px 12px; font-size: 14px; line-height: 1; color: var(--ink);
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
 }
 .pill b { color: var(--brass); font-weight: 700; }
 .pill .num { font-family: "Consolas", "SF Mono", monospace; font-size: 13px; color: var(--ink); }
-.pill.alert { border-color: var(--crimson); color: #ff9a9a; }
-.pill.alert .num { color: #ffb3b3; }
 .toolbar {
-  left: 0; bottom: 0; transform: none; width: 100vw;
-  display: flex; flex-direction: column; gap: 4px; align-items: stretch;
-  background: var(--panel); border: 1px solid var(--panel-line);
-  border-left: none; border-right: none; border-bottom: none; border-radius: 0;
-  padding: 4px 8px; z-index: 6; max-width: none; flex-wrap: nowrap; justify-content: center;
-  min-height: 32px;
-}
-.trow { display: flex; gap: 2px; align-items: center; justify-content: center; width: 100%; }
-.trow.spawn { flex-wrap: wrap; }
-/* Bottom-right action pill (V7): Sim / slow-mo / Quake / Blast / Reset / Spawn. */
-.actions-pill {
-  position: absolute; right: 12px; bottom: calc(100% + 8px);
-  display: flex; gap: 4px; align-items: center;
-  background: var(--panel); border: 1px solid var(--panel-line); border-radius: 999px;
-  padding: 4px 6px; z-index: 6;
-}
-.tcat {
-  color: var(--brass); font-size: 9px; font-weight: 700; letter-spacing: 1px;
-  padding: 0 3px; white-space: nowrap;
+  left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; gap: 6px; align-items: center;
+  background: var(--panel); border: 1px solid var(--panel-line); border-radius: 12px;
+  padding: 8px 10px; z-index: 6; max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center;
 }
 .tool {
   border: 1px solid rgba(232, 226, 212, 0.25); background: rgba(34, 43, 58, 0.9);
-  color: var(--ink); border-radius: 5px; padding: 2px 4px; font-size: 10px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 2px; line-height: 1; white-space: nowrap;
+  color: var(--ink); border-radius: 8px; padding: 7px 9px; font-size: 13px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; line-height: 1; white-space: nowrap;
 }
 .tool:hover { border-color: var(--amber); }
 .tool.active { background: var(--amber); color: #1a1408; border-color: var(--amber); font-weight: 700; }
 .tool .key {
-  display: inline-block; min-width: 11px; text-align: center; padding: 0 2px;
-  border: 1px solid rgba(232, 226, 212, 0.4); border-radius: 3px; font-size: 9px;
+  display: inline-block; min-width: 18px; text-align: center; padding: 2px 4px;
+  border: 1px solid rgba(232, 226, 212, 0.4); border-radius: 4px; font-size: 11px;
   background: rgba(0, 0, 0, 0.35); font-family: "Consolas", monospace;
 }
-.tool .cost { color: var(--brass); font-family: "Consolas", monospace; font-size: 9px; }
-.tool.locked { opacity: 0.45; cursor: default; }
-.tool.locked:hover { border-color: rgba(232, 226, 212, 0.25); }
-.tool .lock { color: var(--ink-dim); font-size: 9px; }
-/* Contract card: stage contract + stars + par, top-right below the HUD. */
-.contract { position: absolute; top: 52px; right: 12px; z-index: 5; pointer-events: none; }
-.contract-card {
-  width: 272px; background: var(--panel); border: 1px solid var(--panel-line);
-  border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.45; color: var(--ink);
-}
-.contract-card.failure { border-color: var(--crimson); }
-.contract-card.slim {
-  width: auto; white-space: nowrap; cursor: pointer; pointer-events: auto;
-  font-size: 12px; padding: 7px 12px; border-radius: 999px;
-}
-.contract-card.slim:hover { border-color: var(--amber); }
-.cc-fix { color: #f5a3d3; font-weight: 700; }
-.cc-badge { color: var(--brass); font-weight: 700; font-size: 11px; }
-.cc-scale { font-size: 10px; }
-.cc-econ { color: var(--ink); }
-.cc-econ b { color: var(--amber); }
-.cc-layered { color: var(--ink); }
-.cc-winch { color: var(--ink); }
-.cc-surge { color: #ff6b6b; }
-.cc-exact { color: #ff9a9a; }
-.cc-chal {
-  display: flex; justify-content: space-between; gap: 6px;
-  font-size: 11px; color: var(--ink-dim); margin-top: 2px; white-space: nowrap;
-}
-.cc-chal b { color: var(--amber); }
-.cc-chal.here { color: var(--ink); font-weight: 700; }
-.cc-modes { font-size: 10px; letter-spacing: 0.3px; }
-.cc-sidejob { color: var(--good); }
-.cc-sub { color: var(--ink-dim); font-size: 10px; font-weight: 700; letter-spacing: 1px; margin-top: 6px; }
-.cc-ladder {
-  display: flex; justify-content: space-between; gap: 6px;
-  font-family: "Consolas", monospace; font-size: 11px; color: var(--ink-dim); margin-top: 2px;
-}
-.cc-ladder b { color: var(--ink); font-weight: 700; }
-.cc-ladder.hot b { color: #ff6b6b; }
-.cc-meter { height: 6px; background: rgba(232, 226, 212, 0.15); border-radius: 3px; margin-top: 6px; overflow: hidden; }
-.cc-meter i { display: block; height: 100%; background: linear-gradient(90deg, #7ec850, #f0a830 60%, #e63946); border-radius: 3px; }
-.cc-spark { display: block; margin-top: 4px; }
-.cc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; }
-.cc-head b { color: var(--brass); }
-.cc-stars, .cc-grade { color: var(--amber); font-size: 13px; white-space: nowrap; }
-.cc-title { font-size: 12px; color: #ff9a9a; margin-top: 2px; }
-.cc-row { color: var(--ink-dim); margin-top: 2px; }
-.cc-row b { color: var(--ink); }
-.cc-goal { color: var(--ink-dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cc-goal.done { color: var(--good); }
-.cc-goal span { display: inline-block; width: 14px; }
-.cc-btns { display: flex; gap: 6px; margin-top: 6px; pointer-events: auto; }
-.cc-btn {
-  border: 1px solid var(--brass); background: var(--brass); color: #1a1408;
-  border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
-}
-.cc-btn.ghost { background: transparent; color: var(--ink); border-color: rgba(232, 226, 212, 0.4); }
+.tool .cost { color: var(--brass); font-family: "Consolas", monospace; font-size: 12px; }
 .modal {
   inset: 0; display: flex; align-items: center; justify-content: center;
-  background: rgba(8, 6, 12, 0.55); z-index: 10;
+  background: rgba(8, 6, 12, 0.92); z-index: 10;
 }
 .modal .card {
   width: min(860px, 94vw); max-height: 92vh; overflow: auto;

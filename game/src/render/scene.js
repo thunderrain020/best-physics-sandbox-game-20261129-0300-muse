@@ -6,12 +6,81 @@ import { drawMembers } from './truss.js';
 import { drawPayloads } from './payloads.js';
 import { drawCharacters } from './characters.js';
 import { drawFx } from './fx.js';
-import { drawRoute, drawAimGuide, drawFlightTrail } from './telegraph.js';
-import { drawTargets } from './targets.js';
-import { drawStressLabels, drawHoverLoad, drawForceArrows } from './stress-labels.js';
+import { drawRoute, drawAimGuide } from './telegraph.js';
 import { drawLighting, drawContactShadows, shakeOffset } from './lighting.js';
-import { drawPill, drawForceProbe } from '../ui/pills.js';
-import { flightTelemetry } from '../systems/flight.js';
+import { drawPill, pillWidth } from '../ui/pills.js';
+
+// Stage markers: the biome's own contract hardware, drawn from its data —
+// beacon (spire), hopper (catapult), depot (gorge/finale), demo line (viaduct),
+// ledge (overhang). Distinct silhouettes so stages never read as one bridge.
+function drawStageMarkers(ctx, world, view) {
+  const { cam, cw, ch } = view;
+  const B = world.biome;
+  const toS = (x, y) => ({ x: (x - cam.x) * cam.zoom + cw / 2, y: (y - cam.y) * cam.zoom + ch / 2 });
+  ctx.save();
+  if (B.beacon) {
+    const s = toS(B.beacon.x, B.beacon.y);
+    ctx.strokeStyle = '#f0a830';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y + 150); ctx.lineTo(s.x, s.y); ctx.stroke();
+    ctx.fillStyle = '#f0a830';
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y - 16); ctx.lineTo(s.x + 12, s.y); ctx.lineTo(s.x, s.y + 16); ctx.lineTo(s.x - 12, s.y);
+    ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f0a830';
+    ctx.fillText('BEACON', s.x, s.y - 30);
+  }
+  if (B.hopper) {
+    const s = toS(B.hopper.x, B.hopper.y);
+    ctx.fillStyle = '#5a6a7a';
+    ctx.strokeStyle = '#d9a441';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x - 55, s.y - 34); ctx.lineTo(s.x + 55, s.y - 34);
+    ctx.lineTo(s.x + 32, s.y + 6); ctx.lineTo(s.x - 32, s.y + 6);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#d9a441';
+    ctx.fillText('HOPPER', s.x, s.y - 48);
+  }
+  if (B.depot) {
+    const s = toS(B.depot.x, B.depot.y);
+    ctx.fillStyle = '#8a6a24';
+    ctx.fillRect(s.x - B.depot.w / 2, s.y - 10, B.depot.w, 10);
+    ctx.strokeStyle = '#d9a441';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(s.x - B.depot.w / 2, s.y - 10, B.depot.w, 10);
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#d9a441';
+    ctx.fillText('EAST DEPOT', s.x, s.y - 24);
+  }
+  if (B.demoLine) {
+    const s = toS(0, B.demoLine.y);
+    ctx.strokeStyle = '#e63946';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.moveTo(0, s.y); ctx.lineTo(cw, s.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e63946';
+    ctx.fillText('DEMO LINE — COLLAPSE BELOW', 14, s.y - 12);
+  }
+  if (B.ledge) {
+    const s = toS(B.ledge.x, B.ledge.y);
+    ctx.fillStyle = '#9ac8e8';
+    ctx.beginPath(); ctx.arc(s.x, s.y - 14, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#9ac8e8';
+    ctx.fillText('LEDGE', s.x, s.y - 32);
+  }
+  ctx.restore();
+}
 
 export function renderScene(game) {
   const { canvas, state, world } = game;
@@ -22,120 +91,39 @@ export function renderScene(game) {
   const view = { ctx, cam, cw, ch, time: state.time, state };
   drawBackdrop(ctx, world, view);
   drawTerrain(ctx, world, view);
+  drawStageMarkers(ctx, world, view);
   drawProps(ctx, world, view, 'far');
   drawProps(ctx, world, view, 'back');
   drawContactShadows(ctx, world, view);
-  drawTargets(ctx, world, cam);
   drawMembers(ctx, world, view);
   drawPayloads(ctx, world, view);
   drawCharacters(ctx, world, view);
   drawFx(ctx, world.fx, view);
   drawRoute(ctx, world, view);
   drawAimGuide(ctx, world, view);
-  drawFlightTrail(ctx, world, view);
-  drawStressLabels(ctx, world, cam);
-  drawForceArrows(ctx, world, cam);
-  drawHoverLoad(ctx, world, cam);
-  if (world.showProbe) drawForceProbe(ctx, world, cw, ch);
   drawProps(ctx, world, view, 'front');
   drawLighting(ctx, world, view);
 
-  // Seismic border pulse (V5).
-  if (world.tremor && world.tremor.active) {
-    const a = 0.22 + 0.14 * Math.sin(state.time * 6);
-    ctx.save();
-    ctx.globalAlpha = Math.max(0.08, a);
-    ctx.strokeStyle = '#f0a830';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(3, 3, cw - 6, ch - 6);
-    ctx.restore();
+  // Canvas pills: mode + route (top row, below the DOM HUD — never under the toolbar).
+  // GOALS and HEAT live ONLY in the DOM HUD (hud.js) — never duplicated on canvas.
+  const modeLabel = state.mode === 'sim' ? 'SIMULATING — SPACE to stop' : state.mode === 'build' ? 'BUILD — drag between nodes' : state.mode.toUpperCase();
+  drawPill(ctx, 12, 48, 320, 28, modeLabel, { bg: 'rgba(12,16,26,0.92)' });
+  if (world.route) {
+    drawPill(ctx, 12, 12, 260, 28, 'ROUTE: live load-path', { bg: 'rgba(12,16,26,0.92)' });
   }
-
-  // Crash Cam inset (failure report only): bottom-left above the toolbar
-  // (the DOM report card owns the top-right corner).
-  if (state.showFailureReport && world.lastBreak && world.lastBreak.x !== undefined) {
-    drawCrashCam(ctx, world, cw, ch);
+  // Contract badge: the stage's current goal, top-right below the DOM HUD.
+  const goals = world.goals || [];
+  const open = goals.find((g) => !g.done) || goals[0];
+  if (open) {
+    const text = `CONTRACT: ${open.text}`;
+    const w = Math.min(560, pillWidth(ctx, text));
+    drawPill(ctx, cw - w - 12, 48, w, 28, text, { bg: 'rgba(12,16,26,0.92)' });
   }
-
-  // SNAP counter (demo: SNAP x21; cover: CASCADE SNAP x5).
-  if ((world.snapCount || 0) > 0) {
-    const snapText = world.cascade
-      ? `CASCADE SNAP x${world.snapCount} · ${world.cascade.deck} ${world.cascade.pct}%`
-      : `SNAP x${world.snapCount} · 0.25x`;
-    drawPill(ctx, (cw - 300) / 2, 10, 300, 28, snapText, { bg: 'rgba(12,16,26,0.92)', border: '#e63946', color: '#ff6b6b' });
+  // Slim hover tooltip: one member's live kN load, pinned to the cursor.
+  if (world.hover && state.mode === 'build') {
+    const hw = pillWidth(ctx, world.hover.text, 'bold 12px "Trebuchet MS", sans-serif');
+    const hx = Math.max(8, Math.min(cw - hw - 8, world.hover.x + 14));
+    const hy = Math.max(52, Math.min(ch - 40, world.hover.y + 16));
+    drawPill(ctx, hx, hy, hw, 26, world.hover.text, { bg: 'rgba(12,16,26,0.95)', font: 'bold 12px "Trebuchet MS", sans-serif' });
   }
-
-  // Winch pill.
-  if ((world.winchTension || 0) > 0) {
-    const wt = world.surge ? `WINCH ${world.winchTension}% TENSION · SURGE WARNING!` : `WINCH ${world.winchTension}% TENSION`;
-    drawPill(ctx, 12, 46, 340, 26, wt, { bg: 'rgba(12,16,26,0.92)', border: '#f0a830', color: '#ffd166' });
-  }
-
-  // Bottom-left: one compact pill (fix hint wins).
-  const py = ch - 84;
-  if (state.fixHint) {
-    drawPill(ctx, 12, py, 340, 28, state.fixHint, { bg: 'rgba(12,16,26,0.92)', border: '#f0a830', color: '#ffd166' });
-  } else {
-    const ft = flightTelemetry(world);
-    if (ft && (ft.flying || ft.landed)) {
-      const metric = ft.landed
-        ? `FLIGHT ${ft.range.toFixed(1)}m · APEX ${ft.apex.toFixed(1)}m · IMPACT ${ft.impact.toFixed(1)} m/s`
-        : `FLIGHT ${ft.range.toFixed(1)}m · APEX ${ft.apex.toFixed(1)}m · ${ft.speed.toFixed(1)} m/s`;
-      drawPill(ctx, 12, py, 460, 28, metric, { bg: 'rgba(12,16,26,0.92)', border: '#7ec850', color: '#bfe8a8' });
-    }
-  }
-}
-
-function drawCrashCam(ctx, world, cw, ch) {
-  const lb = world.lastBreak;
-  const iw = 220, ih = 140, ix = 12, iy = ch - ih - 108;
-  ctx.save();
-  ctx.fillStyle = 'rgba(12, 16, 26, 0.94)';
-  ctx.fillRect(ix, iy, iw, ih);
-  ctx.strokeStyle = '#f0a830';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(ix, iy, iw, ih);
-  ctx.fillStyle = '#ffd166';
-  ctx.font = 'bold 11px "Consolas", monospace';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(`CRASH CAM · ${lb.label || 'FIRST BREAK'}`, ix + 8, iy + 12);
-  // Zoomed viewport on the break point, clipped to the inset. Zoom 0.5
-  // centred just below the break so the fallen wreckage stays in frame;
-  // broken members draw as dashed dark-red wreckage (drawMembers skips them).
-  const zx = 0.5, zy = lb.y + 40;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(ix + 4, iy + 22, iw - 8, ih - 26);
-  ctx.clip();
-  ctx.fillStyle = '#241a10';
-  ctx.fillRect(ix + 4, iy + 22, iw - 8, ih - 26);
-  ctx.translate(ix + 4, iy + 22);
-  drawMembers(ctx, world, { cam: { x: lb.x, y: zy, zoom: zx }, cw: iw - 8, ch: ih - 26 });
-  ctx.strokeStyle = 'rgba(230, 57, 70, 0.8)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([5, 4]);
-  for (const m of world.members) {
-    if (!m.broken) continue;
-    const a = world.nodes.get(m.a), b = world.nodes.get(m.b);
-    if (!a || !b) continue;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    if (Math.hypot(mx - lb.x, my - lb.y) > 220) continue;
-    const sa = { x: (a.x - lb.x) * zx + (iw - 8) / 2, y: (a.y - zy) * zx + (ih - 26) / 2 };
-    const sb = { x: (b.x - lb.x) * zx + (iw - 8) / 2, y: (b.y - zy) * zx + (ih - 26) / 2 };
-    ctx.beginPath(); ctx.moveTo(sa.x, sa.y); ctx.lineTo(sb.x, sb.y); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  ctx.restore();
-  // Crosshair + ring on the exact break point.
-  const cx = ix + (iw - 8) / 2 + 4, cy = iy + 22 + (lb.y - zy) * zx + (ih - 26) / 2;
-  ctx.strokeStyle = '#e63946';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx - 24, cy); ctx.lineTo(cx - 10, cy);
-  ctx.moveTo(cx + 10, cy); ctx.lineTo(cx + 24, cy);
-  ctx.moveTo(cx, cy - 24); ctx.lineTo(cx, cy - 10);
-  ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, cy + 24);
-  ctx.stroke();
-  ctx.restore();
 }
