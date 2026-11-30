@@ -1,5 +1,5 @@
-// Game orchestrator.
-import { createState, setMode, setHeat, addScore } from './state.js';
+// Game orchestrator: modes, build interaction, sim loop, win/lose, shots.
+import { createState, setMode, setHeat, addScore, refund } from './state.js';
 import { centerOn } from './camera.js';
 import { createInput } from './input.js';
 import { play } from './audio.js';
@@ -15,6 +15,7 @@ import { createPayload } from '../entities/payload.js';
 import { setWheelDrive } from '../entities/wheel.js';
 import { moveForeman } from '../entities/foreman.js';
 import { updateInspector } from '../entities/inspector.js';
+import { removeMember } from '../systems/constraints.js';
 import { setPistonExtend } from '../entities/piston.js';
 import { maxStress } from '../systems/stress.js';
 import { loadBest, saveBest } from './storage.js';
@@ -30,20 +31,14 @@ export function createGame(canvas, els) {
   const game = { state, world, input, els, canvas };
 
   game.loadStage = (index, difficulty) => {
-    // Retry (same stage) after a failure keeps the ghost of the last break
-    // so the build screen shows exactly which beam to fix (V7 Detail #4).
-    const retry = index === state.stageIndex;
-    const ghost = retry && world.lastBreak ? { ...world.lastBreak } : null;
     state.stageIndex = index;
     if (difficulty) state.difficulty = difficulty;
-    state.attempts = (state.attempts || 0) + 1;
     const biome = index >= 6 ? FREEPLAY : biomeAt(index);
     state.budget = biome.budget;
     state.spent = 0;
     state.score = 0;
     state.heat = 0;
     world = createWorld(biome, state.seed + index * 101);
-    if (ghost) world.ghostBreak = ghost;
     buildStarter(world, biome.starter || 'bridge');
     state.goals = world.goals;
     centerOn(world.cam, 200, 480);
@@ -93,11 +88,23 @@ export function createGame(canvas, els) {
     setMode(state, 'build');
   };
 
+  game.undo = () => {
+    const act = world.undoStack.pop();
+    if (!act) return;
+    if (act.type === 'member') {
+      removeMember(world, act.member);
+      refund(state, act.cost || 0);
+    } else if (act.type === 'payload') {
+      const i = world.payloads.indexOf(act.payload);
+      if (i >= 0) world.payloads.splice(i, 1);
+    } else if (act.type === 'node') {
+      world.nodes.delete(act.node.id);
+    }
+  };
+
   game.update = (dt) => {
     state.time += dt;
     const slow = state.slowMo ? 0.25 : 1;
-    // Slow-mo reserve (V7).
-    state.slowMoReserve = Math.min(100, Math.max(0, state.slowMoReserve + (state.slowMo ? -dt * 6 : dt * 3)));
     if (state.mode === 'sim' && !state.paused) {
       const broke = stepWorld(world, dt * slow, input, {
         onImpact: (p, imp) => {
@@ -105,16 +112,13 @@ export function createGame(canvas, els) {
           if (imp > 12) play('thud');
         },
       });
-      if (broke > 0) { play('snap'); world.snapCount = (world.snapCount || 0) + broke; }
+      if (broke > 0) play('snap');
       updateTremor(world.tremor, dt * slow);
       world.simTime = (world.simTime || 0) + dt * slow;
-      world.loadHistory.push(maxStress(world.members, world.pistons));
-      if (world.loadHistory.length > 48) world.loadHistory.shift();
       const ext = input.isDown('w') || input.isDown('ArrowUp') ? 1.55 : input.isDown('s') || input.isDown('ArrowDown') ? 0.6 : 1.0;
       for (const p of world.pistons) setPistonExtend(p, ext, 0.12);
       const dir = (input.isDown('d') || input.isDown('ArrowRight') ? 1 : 0) - (input.isDown('a') || input.isDown('ArrowLeft') ? 1 : 0);
       for (const w of world.wheels) setWheelDrive(w, dir);
-      world.spent = state.spent;
       evaluateGoals(state.stageIndex, world, world.goals);
       state.goals = world.goals;
       const done = world.goals.filter((g) => g.done).length;
@@ -132,7 +136,7 @@ export function createGame(canvas, els) {
       if (world.brokenCount > 14 && !world._failed) {
         world._failed = true;
         play('lose');
-        if (game.onStageFail) game.onStageFail({ broken: world.brokenCount, peakStress: (world.peakStress || 0).toFixed(2) });
+        if (game.onStageFail) game.onStageFail({ broken: world.brokenCount, peakStress: (world.peakStress || 0).toFixed(2), firstSnap: world.firstSnap || null });
       }
     }
     updateInspector(world.inspector, world, state.time, dt);

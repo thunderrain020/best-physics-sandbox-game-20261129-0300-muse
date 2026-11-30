@@ -1,7 +1,6 @@
 // Truss / member rendering: textured beams, cables, pistons, springs, stress heat.
 import { partDef } from '../data/parts.js';
 import { stressColor } from '../systems/stress.js';
-import { drawGhostBadge } from './ghost.js';
 
 function toScreen(cam, x, y, cw, ch) {
   return { x: (x - cam.x) * cam.zoom + cw / 2, y: (y - cam.y) * cam.zoom + ch / 2 };
@@ -26,15 +25,15 @@ export function drawMembers(ctx, world, view) {
     const sb = toScreen(cam, b.x, b.y, cw, ch);
     drawPistonShape(ctx, p, sa, sb, view);
   }
-  // Nodes.
+  // Nodes: FIX #2 high-contrast joint pins (dark ring, bright core, brass rim).
   for (const n of world.nodes.values()) {
     if (n.broken || n.pinned) continue;
     const s = toScreen(cam, n.x, n.y, cw, ch);
-    ctx.fillStyle = '#e8e2d4';
-    ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#8a6a24'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#1a1408'; ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f2e8d5'; ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#8a6a24'; ctx.beginPath(); ctx.arc(s.x, s.y, 1.6, 0, 7); ctx.fill();
   }
-  drawGhostBadge(ctx, world, view);
 }
 
 function drawMemberShape(ctx, m, a, b, def, view) {
@@ -46,23 +45,12 @@ function drawMemberShape(ctx, m, a, b, def, view) {
   ctx.translate(a.x, a.y);
   ctx.rotate(ang);
   if (m.kind === 'cable') {
-    if (m.slack) {
-      // Slack catenary.
-      ctx.strokeStyle = def.color;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(len / 2, 16, len, 0);
-      ctx.stroke();
-    } else {
-      ctx.strokeStyle = def.color;
-      ctx.lineWidth = width;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
-      ctx.strokeStyle = 'rgba(220, 235, 245, 0.55)';
-      ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.moveTo(0, -0.9); ctx.lineTo(len, -0.9); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, 0.9); ctx.lineTo(len, 0.9); ctx.stroke();
-      // Taut glow.
+    // FIX #2: dark under-stroke first, then the cable — silhouette separation.
+    const trace = () => { ctx.beginPath(); ctx.moveTo(0, 0); if (m.slack) ctx.quadraticCurveTo(len / 2, 16, len, 0); else ctx.lineTo(len, 0); ctx.stroke(); };
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = width + 2; trace();
+    ctx.strokeStyle = def.color; ctx.lineWidth = width; trace();
+    if (!m.slack) {
+      // Taut tension glow: bright core line, stronger under load.
       const tg = Math.min(1, (m.stress || 0) * 1.2);
       ctx.strokeStyle = `rgba(255, 220, 130, ${0.25 + tg * 0.55})`;
       ctx.lineWidth = 1.2;
@@ -80,7 +68,10 @@ function drawMemberShape(ctx, m, a, b, def, view) {
     ctx.lineTo(len, 0);
     ctx.stroke();
   } else {
-    // Beam.
+    // Beam: FIX #2 dark silhouette edge so beams read against the dark gorge.
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.lineWidth = width + 2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
     ctx.fillStyle = def.color;
     ctx.fillRect(0, -width / 2, len, width);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -88,21 +79,18 @@ function drawMemberShape(ctx, m, a, b, def, view) {
     if (m.part === 'steel' || m.part === 'truss') {
       ctx.fillStyle = 'rgba(255,255,255,0.32)';
       ctx.fillRect(0, -width / 2, len, 1.5);
-      // I-beam web.
+      // I-beam web: dark center line + flange edges.
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.fillRect(0, -0.75, len, 1.5);
       ctx.fillStyle = 'rgba(255,255,255,0.14)';
       ctx.fillRect(0, width / 2 - 3, len, 1.5);
-      // Rivets + end-plates.
-      ctx.fillStyle = '#3a4550';
-      ctx.fillRect(0, -width / 2 - 1, 3, width + 2);
-      ctx.fillRect(len - 3, -width / 2 - 1, 3, width + 2);
+      // Rivets.
       ctx.fillStyle = '#3a4550';
       for (let d = 10; d < len - 6; d += 26) {
         ctx.beginPath(); ctx.arc(d, 0, 1.6, 0, Math.PI * 2); ctx.fill();
       }
     } else {
-      // Timber grain, knots, end-bolt plates.
+      // Timber: warm top highlight, grain, knots, end-bolt plates.
       ctx.fillStyle = 'rgba(255, 210, 140, 0.35)';
       ctx.fillRect(0, -width / 2, len, 1.5);
       ctx.strokeStyle = 'rgba(90,50,20,0.45)';
@@ -123,13 +111,12 @@ function drawMemberShape(ctx, m, a, b, def, view) {
   }
   ctx.restore();
 
-  // Stress heat overlay (cyan-amber-magenta, V7).
+  // Stress heat overlay (+ outer halo on high-stress members).
   const sc = stressColor(m.stress || 0);
   if (sc) {
-    const pulse = (m.stress || 0) >= 0.9 ? 0.6 + 0.4 * Math.sin((view.time || 0) * 8) : 1;
     if ((m.stress || 0) >= 0.75) {
       ctx.save();
-      ctx.globalAlpha = sc.alpha * 0.35 * pulse;
+      ctx.globalAlpha = sc.alpha * 0.35;
       ctx.strokeStyle = sc.color;
       ctx.lineWidth = width + 9;
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -151,7 +138,7 @@ function drawPistonShape(ctx, p, a, b, view) {
   ctx.save();
   ctx.translate(a.x, a.y);
   ctx.rotate(ang);
-  // Hazard cylinder + rod.
+  // Hazard-striped cylinder + chrome rod.
   ctx.fillStyle = '#f0a830';
   ctx.fillRect(0, -5, len * 0.45, 10);
   ctx.fillStyle = '#1a1408';

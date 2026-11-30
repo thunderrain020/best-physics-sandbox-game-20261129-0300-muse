@@ -32,22 +32,7 @@ function drawForeman(ctx, x, y, f, view) {
   ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(-4, 8); ctx.lineTo(-5, 18); ctx.moveTo(4, 8); ctx.lineTo(5, 18); ctx.stroke();
   ctx.restore();
-  // Speech bubble.
-  const speech = f.speech;
-  if (speech) {
-    ctx.save();
-    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
-    const w = ctx.measureText(speech).width + 18;
-    ctx.fillStyle = 'rgba(12,16,26,0.92)';
-    ctx.strokeStyle = '#d9a441';
-    ctx.lineWidth = 1.5;
-    roundRect(ctx, x - w / 2, y - 58, w, 26, 8);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e8e2d4';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(speech, x, y - 44);
-    ctx.restore();
-  }
+  // FIX #1: speech bubble removed — no text panel floats over the live scene.
 }
 
 function drawInspector(ctx, x, y, ins, view) {
@@ -63,17 +48,14 @@ function drawInspector(ctx, x, y, ins, view) {
   ctx.fillStyle = '#f2e8d5';
   ctx.fillRect(8, -4, 10, 13);
   ctx.restore();
-  // Mood bar.
+  // Mood bar only — FIX #1: the inspector state label is removed so no text
+  // sits over the structure; mood still reads from the bar colour.
   const w = 44;
   ctx.save();
   ctx.fillStyle = 'rgba(12,16,26,0.9)';
   ctx.fillRect(x - w / 2, y - 38, w, 7);
   ctx.fillStyle = ins.mood > 60 ? '#7ec850' : ins.mood > 30 ? '#f0a830' : '#e63946';
   ctx.fillRect(x - w / 2 + 1, y - 37, (w - 2) * (ins.mood / 100), 5);
-  ctx.fillStyle = '#e8e2d4';
-  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(ins.state, x, y - 46);
   ctx.restore();
 }
 

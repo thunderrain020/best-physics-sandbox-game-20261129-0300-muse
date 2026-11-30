@@ -1,11 +1,8 @@
 // Industrial-geological quarry blueprint palette. One cohesive theme.
-// Each zone now carries its own atmosphere so the 4 shots read as four
-// different times of day: golden-hour gorge, dusk spire, bright-day
-// catapult quarry, night/foundry viaduct demo (V5 H2H: "flat brown").
 export const PALETTE = {
-  skyTop: '#c07a3a',
-  skyBottom: '#f2c078',
-  skyHorizon: '#e8b878',
+  skyTop: '#141923',
+  skyBottom: '#222b3a',
+  skyHorizon: '#2e3a4e',
   ink: '#e8e2d4',
   inkDim: '#b9b2a2',
   cedar: '#c68642',
@@ -16,8 +13,6 @@ export const PALETTE = {
   steelLight: '#a8b8cc',
   amber: '#f0a830',
   amberDark: '#b97a14',
-  cyan: '#22d3ee',
-  magenta: '#e879f9',
   crimson: '#e63946',
   crimsonDark: '#9e1f2a',
   brass: '#d9a441',
@@ -36,15 +31,13 @@ export const PALETTE = {
   ice: '#9ac8e8',
 };
 
-// skyKind drives the backdrop: 'golden' warm low sun, 'dusk' violet haze,
-// 'day' crisp blue with a hard sun disc, 'night' dark foundry + stars.
 export const ZONE_PALETTES = [
-  { name: 'Slate Quarry', sky: ['#46606e', '#8fb4bd'], rock: '#6a7a82', accent: '#6ec8e8', skyKind: 'dusk', glow: 'rgba(110, 200, 232, 0.35)' },
-  { name: 'Basalt Caldera', sky: ['#46406a', '#c07868'], rock: '#6a5a6a', accent: '#e86a2a', skyKind: 'dusk', glow: 'rgba(232, 138, 90, 0.35)' },
-  { name: 'Alpine Granite Quarry', sky: ['#6a9ac8', '#d8ecf8'], rock: '#9a948a', accent: '#7ec850', skyKind: 'day', glow: 'rgba(255, 244, 200, 0.5)' },
-  { name: 'Ironstone Viaduct', sky: ['#141c2e', '#4a3a52'], rock: '#5a5148', accent: '#e63946', skyKind: 'night', glow: 'rgba(232, 106, 42, 0.4)' },
-  { name: 'Basalt Overhang', sky: ['#4a6a96', '#8ab8d8'], rock: '#5a6a7a', accent: '#9ac8e8', skyKind: 'day', glow: 'rgba(200, 230, 255, 0.4)' },
-  { name: 'Faultline Finale', sky: ['#9a5a38', '#e89a5a'], rock: '#9a6a4a', accent: '#e63946', skyKind: 'dusk', glow: 'rgba(232, 154, 90, 0.38)' },
+  { name: 'Redrock Gorge', sky: ['#1a1410', '#2e2418'], rock: '#8a5a3a', accent: '#f0a830' },
+  { name: 'Basalt Caldera', sky: ['#101418', '#1e262e'], rock: '#4a4f55', accent: '#e86a2a' },
+  { name: 'Limestone Quarry', sky: ['#141a1e', '#26333a'], rock: '#9a8a72', accent: '#7ec850' },
+  { name: 'Ironstone Viaduct', sky: ['#16121c', '#2a2233'], rock: '#6a5568', accent: '#d9a441' },
+  { name: 'Basalt Overhang', sky: ['#0e1218', '#1c2430'], rock: '#3a4550', accent: '#9ac8e8' },
+  { name: 'Faultline Finale', sky: ['#1c1010', '#331a14'], rock: '#7a4a38', accent: '#e63946' },
 ];
 
 export function zonePalette(i) {

@@ -1,10 +1,9 @@
-// Bootstrap: canvas, input, toolbar, modals, ?shot= modes, loop.
+// Bootstrap: wires canvas, input, toolbar, modals, ?shot= modes, and the loop.
 import { createGame } from './core/engine.js';
 import { startLoop } from './core/loop.js';
-import { play } from './core/audio.js';
+import { unlockAudio, play, setMuted, isMuted } from './core/audio.js';
 import { renderScene } from './render/scene.js';
 import { renderHud, showToast } from './ui/hud.js';
-import { renderContractCard } from './ui/contract-card.js';
 import { renderToolbar } from './ui/toolbar.js';
 import { showTitle, hideModal } from './ui/title-screen.js';
 import { showDraft } from './ui/draft-modal.js';
@@ -12,25 +11,24 @@ import { showCodex } from './ui/codex-modal.js';
 import { showFeats } from './ui/feats-modal.js';
 import { showDefeat } from './ui/victory-modal.js';
 import { createDraft, pickDraft, rerollDraft } from './systems/draft.js';
-import { setMode, toggleSlowMo } from './core/state.js';
+import { setMode, togglePause, toggleSlowMo } from './core/state.js';
 import { addScore } from './core/state.js';
-import { partDef } from './data/parts.js';
 import { wireBuildInteraction } from './ui/build-interaction.js';
 import { setupShotMode } from './ui/shot-modes.js';
-import { undoGame, redoGame, rewindGame, stepGame, replayGame } from './core/transport.js';
-import { wireKeyboard } from './ui/keys.js';
-import { topStressed } from './render/stress-labels.js';
 
 const canvas = document.getElementById('game');
-const els = {};
-for (const id of ['hud', 'contract', 'toolbar', 'modal', 'toast']) els[id] = document.getElementById(id);
+const els = {
+  hud: document.getElementById('hud'),
+  toolbar: document.getElementById('toolbar'),
+  modal: document.getElementById('modal'),
+  toast: document.getElementById('toast'),
+};
 
 const game = createGame(canvas, els);
-const { state } = game;
+const { state, input } = game;
 
 function refreshUi() {
   renderHud(state, game.world, els);
-  renderContractCard(game, els, refreshUi);
   renderToolbar(state, game.world, els, {
     selectPart: (id) => { state.selectedPart = id; state.selectedTool = 'part'; state.selectedSpawn = null; refreshUi(); play('click'); },
     selectSpawn: (id) => { state.selectedSpawn = id; state.selectedTool = 'spawn'; state.selectedPart = null; refreshUi(); play('click'); },
@@ -38,16 +36,7 @@ function refreshUi() {
     resetSim: () => { game.resetSim(); refreshUi(); showToast(els, 'Reset to build state'); },
     quake: () => { game.quake(6, 6); showToast(els, 'Magnitude-6 tremor!'); },
     detonate: () => { const n = game.detonate(); showToast(els, n > 0 ? `Detonated ${n} charge(s)` : 'No armed charges'); },
-    toggleSlowMo: () => { toggleSlowMo(state); refreshUi(); showToast(els, state.slowMo ? 'Slow motion ON (0.25x)' : 'Slow motion OFF'); },
-    toggleStress: () => { state.showStress = !state.showStress; game.world.showStress = state.showStress; refreshUi(); showToast(els, state.showStress ? 'Stress labels ON' : 'Stress labels OFF'); },
-    undo: () => { undoGame(game); refreshUi(); },
-    redo: () => { redoGame(game); refreshUi(); },
-    rewind: () => { rewindGame(game); refreshUi(); showToast(els, 'Rewound to build state'); },
-    stepOnce: () => { stepGame(game); refreshUi(); },
-    replay: () => { replayGame(game); refreshUi(); showToast(els, 'Replaying sim'); },
-    toggleGrid: () => { state.gridSnap = !state.gridSnap; refreshUi(); showToast(els, state.gridSnap ? 'Grid snap ON' : 'Grid snap OFF'); },
-    toggleBlueprint: () => { state.blueprint = !state.blueprint; refreshUi(); showToast(els, state.blueprint ? 'Blueprint view ON' : 'Blueprint view OFF'); },
-    toggleForces: () => { state.showForces = !state.showForces; game.world.showForces = state.showForces; refreshUi(); showToast(els, state.showForces ? 'Force arrows ON' : 'Force arrows OFF'); },
+    undo: () => { game.undo(); refreshUi(); },
   });
 }
 
@@ -58,6 +47,26 @@ function toggleSim() {
 }
 
 wireBuildInteraction(game, canvas, els, refreshUi, showToast);
+
+// Keyboard.
+input.onKey = (k) => {
+  unlockAudio();
+  if (k === ' ') { toggleSim(); }
+  else if (k === 'r') { game.resetSim(); refreshUi(); }
+  else if (k === 't') { game.quake(6, 6); showToast(els, 'Magnitude-6 tremor!'); }
+  else if (k === 'e') { const n = game.detonate(); showToast(els, n > 0 ? `Detonated ${n} charge(s)` : 'No armed charges'); }
+  else if (k === 'z') { game.undo(); refreshUi(); }
+  else if (k === 'b') { game.loadStage(state.stageIndex); hideModal(els); refreshUi(); }
+  else if (k === 'f') { toggleSlowMo(state); showToast(els, state.slowMo ? 'Slow motion ON' : 'Slow motion OFF'); }
+  else if (k === 'p') { togglePause(state); }
+  else if (k === 'm') { setMuted(!isMuted()); showToast(els, isMuted() ? 'Muted' : 'Sound on'); }
+  else if (k === 'Escape') { showTitleScreen(); }
+  else if (k >= '1' && k <= '9') {
+    const ids = ['timber', 'steel', 'cable', 'piston', 'spring', 'wheel', 'charge'];
+    const id = ids[Number(k) - 1];
+    if (id) { state.selectedPart = id; state.selectedTool = 'part'; refreshUi(); }
+  }
+};
 
 function showTitleScreen() {
   showTitle(els, state, {
@@ -72,8 +81,6 @@ function showTitleScreen() {
     onDifficulty: (d) => { state.difficulty = d; showTitleScreen(); },
   });
 }
-
-wireKeyboard(game, els, refreshUi, showTitleScreen, toggleSim);
 
 game.onStageClear = (grade) => {
   const draft = createDraft(game.world.rng, state.relics, 1);
@@ -92,13 +99,13 @@ game.onStageClear = (grade) => {
   });
 };
 
-game.onStageFail = (s) => {
-  const g = game.world.goals || [], lb = game.world.lastBreak;
-  s.lastBreak = lb ? { ...lb, partName: lb.part === 'piston' ? 'Piston' : partDef(lb.part).name } : null;
-  s.stars = g.filter((x) => x.done).length;
-  s.goalLines = g.map((x) => (x.done ? '✓ ' : '○ ') + x.text).join(' · ');
-  s.ladder = topStressed(game.world, 3).map((r) => `${r.label} ${Math.round(r.stress * 100)}% · ${r.kn.toFixed(1)} kN`);
-  showDefeat(els, s, { onAct: (a) => { hideModal(els); if (a === 'retry' || a === 'improve') { game.loadStage(state.stageIndex); refreshUi(); } else showTitleScreen(); } });
+game.onStageFail = (summary) => {
+  showDefeat(els, summary, {
+    onAct: (act) => {
+      if (act === 'retry') { hideModal(els); game.loadStage(state.stageIndex); refreshUi(); }
+      else { hideModal(els); showTitleScreen(); }
+    },
+  });
 };
 
 function resize() {
