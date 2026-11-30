@@ -57,42 +57,6 @@ export function pillWidth(ctx, text, font) {
   return w;
 }
 
-// Compact docked Force Probe (V7): the run's joint-load history as a small
-// sparkline panel, bottom-left above the fix-hint pill. Only drawn when
-// world.showProbe is set (quake shot).
-export function drawForceProbe(ctx, world, cw, ch) {
-  const hist = world.loadHistory || [];
-  if (hist.length < 2) return;
-  const w = 220, h = 44, x = 12, y = ch - 134;
-  const max = 1.4;
-  ctx.save();
-  ctx.fillStyle = 'rgba(12, 16, 26, 0.92)';
-  ctx.strokeStyle = 'rgba(217, 164, 65, 0.45)';
-  ctx.lineWidth = 1;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeRect(x, y, w, h);
-  ctx.fillStyle = '#b9b2a2';
-  ctx.font = 'bold 10px Consolas, monospace';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('FORCE PROBE — JOINT LOAD', x + 8, y + 9);
-  ctx.strokeStyle = '#e63946';
-  ctx.setLineDash([4, 3]);
-  ctx.beginPath();
-  const by = y + 18 + (h - 22) - (1 / max) * (h - 22);
-  ctx.moveTo(x + 6, by); ctx.lineTo(x + w - 6, by); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.strokeStyle = '#22d3ee';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  hist.forEach((v, i) => {
-    const px = x + 6 + (i / (hist.length - 1)) * (w - 12);
-    const py = y + 18 + (h - 22) - (Math.min(v, max) / max) * (h - 22);
-    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-  });
-  ctx.stroke();
-  ctx.restore();
-}
-
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);

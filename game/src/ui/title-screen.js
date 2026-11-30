@@ -31,7 +31,6 @@ export function showTitle(els, state, callbacks) {
     <h2>Saved Runs (3/3)</h2>
     <div class="row">${slotHtml}</div>
     <p><span class="pill">${state.seedLabel}</span> <span class="pill">DAILY SEED ${state.dailySeed ? 'ON' : 'OFF'}</span></p>
-    <p>7-tile feature strip: <b>6 BIOMES · 20 PARTS · 18 RELICS · 3 SETS · 18 FEATS · 3 TIERS · FREEPLAY</b></p>
     <p style="font-size:13px">Build with mouse · Simulate with Space · Drive wheels A/D · Pistons W/S · Quake T · Detonate E · Reset R · Undo Z</p>
   </div>`;
   modal.querySelectorAll('[data-act]').forEach((b) => {

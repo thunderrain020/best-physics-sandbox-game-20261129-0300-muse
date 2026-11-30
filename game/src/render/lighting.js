@@ -4,7 +4,7 @@ export function drawLighting(ctx, world, view) {
   // Vignette.
   const v = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.45, cw / 2, ch / 2, ch * 0.95);
   v.addColorStop(0, 'rgba(0,0,0,0)');
-  v.addColorStop(1, 'rgba(0,0,0,0.16)');
+  v.addColorStop(1, 'rgba(0,0,0,0.28)');
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, cw, ch);
 }
